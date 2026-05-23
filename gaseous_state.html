@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaseous State — H2 Chemistry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js">
+// ── FLIP CARD TILT ───────────────────────────────────────────
+tilt('.fc-front', 6);
+
+// ── SIM TABS ──────────────────────────────────────────────────
+function simSwitch(btn, id){
+  document.querySelectorAll('.sim-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sim-body').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sim-'+id).classList.add('active');
+}
+
+// ── BOYLE'S SIM ──────────────────────────────────────────────
+function simBoyle(){
+  const p1=+document.getElementById('b-p1').value;
+  const v1=+document.getElementById('b-v1').value;
+  const p2=+document.getElementById('b-p2').value;
+  const v2=+(p1*v1/p2).toFixed(3);
+  document.getElementById('b-p1-v').textContent=p1+' kPa';
+  document.getElementById('b-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('b-p2-v').textContent=p2+' kPa';
+  document.getElementById('br-p1').textContent=p1+' kPa';
+  document.getElementById('br-v1').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('br-p2').textContent=p2+' kPa';
+  document.getElementById('br-v2').textContent=v2.toFixed(3)+' dm³';
+  drawSimBoyle(p1,v1,p2,v2);
+}
+function drawSimBoyle(p1,v1,p2,v2){
+  const cv=document.getElementById('sim-canvas-boyle'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const k=p1*v1; const pad=28;
+  const vmax=Math.max(v1,v2)*1.4+1; const pmax=Math.max(p1,p2)*1.4;
+  const sx=v=>(v/vmax)*(W-pad*2)+pad;
+  const sy=p=>H-pad-(p/pmax)*(H-pad*2);
+  // curve
+  ctx.beginPath(); ctx.strokeStyle='rgba(56,189,248,.55)'; ctx.lineWidth=1.8;
+  for(let i=0;i<=120;i++){const v=vmax*i/120; if(v<0.01) continue; ctx.lineTo(sx(v),sy(k/v));}
+  ctx.stroke();
+  // axes
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('V',W-pad+4,H-pad+4); ctx.fillText('p',pad-4,pad-4);
+  // point 1
+  ctx.beginPath(); ctx.arc(sx(v1),sy(p1),5,0,Math.PI*2); ctx.fillStyle='#38bdf8'; ctx.fill();
+  ctx.fillStyle='rgba(56,189,248,.9)'; ctx.font='bold 10px Space Grotesk';
+  ctx.fillText('1',sx(v1)+7,sy(p1)-5);
+  // point 2
+  ctx.beginPath(); ctx.arc(sx(v2),sy(p2),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.fillText('2',sx(v2)+7,sy(p2)-5);
+}
+simBoyle();
+
+// ── CHARLES' SIM ─────────────────────────────────────────────
+function simCharles(){
+  const v1=+document.getElementById('c-v1').value;
+  const t1=+document.getElementById('c-t1').value;
+  const t2=+document.getElementById('c-t2').value;
+  const v2=+(v1*t2/t1).toFixed(3);
+  document.getElementById('c-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('c-t1-v').textContent=t1+' K';
+  document.getElementById('c-t2-v').textContent=t2+' K';
+  document.getElementById('cr-v1').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('cr-t1').textContent=t1+' K';
+  document.getElementById('cr-t2').textContent=t2+' K';
+  document.getElementById('cr-v2').textContent=v2.toFixed(3)+' dm³';
+  drawSimCharles(v1,t1,v2,t2);
+}
+function drawSimCharles(v1,t1,v2,t2){
+  const cv=document.getElementById('sim-canvas-charles'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const pad=28; const tmax=Math.max(t1,t2)*1.2; const vmax=Math.max(v1,v2)*1.4;
+  const sx=t=>(t/tmax)*(W-pad*2)+pad;
+  const sy=v=>H-pad-(v/vmax)*(H-pad*2);
+  const slope=(v1/t1);
+  ctx.beginPath(); ctx.strokeStyle='rgba(167,139,250,.55)'; ctx.lineWidth=1.8;
+  ctx.moveTo(sx(0),sy(0));
+  ctx.lineTo(sx(tmax),sy(slope*tmax));
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('T (K)',W-pad+2,H-pad+4); ctx.fillText('V',pad-8,pad-4);
+  ctx.beginPath(); ctx.arc(sx(t1),sy(v1),5,0,Math.PI*2); ctx.fillStyle='#a78bfa'; ctx.fill();
+  ctx.fillStyle='rgba(167,139,250,.9)'; ctx.font='bold 10px Space Grotesk'; ctx.fillText('1',sx(t1)+7,sy(v1)-5);
+  ctx.beginPath(); ctx.arc(sx(t2),sy(v2),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.fillText('2',sx(t2)+7,sy(v2)-5);
+}
+simCharles();
+
+// ── GAY-LUSSAC'S SIM ─────────────────────────────────────────
+function simGL(){
+  const p1=+document.getElementById('g-p1').value;
+  const t1=+document.getElementById('g-t1').value;
+  const t2=+document.getElementById('g-t2').value;
+  const p2=+(p1*t2/t1).toFixed(2);
+  document.getElementById('g-p1-v').textContent=p1+' kPa';
+  document.getElementById('g-t1-v').textContent=t1+' K';
+  document.getElementById('g-t2-v').textContent=t2+' K';
+  document.getElementById('gr-p1').textContent=p1+' kPa';
+  document.getElementById('gr-t1').textContent=t1+' K';
+  document.getElementById('gr-t2').textContent=t2+' K';
+  document.getElementById('gr-p2').textContent=p2.toFixed(1)+' kPa';
+  drawSimGL(p1,t1,p2,t2);
+}
+function drawSimGL(p1,t1,p2,t2){
+  const cv=document.getElementById('sim-canvas-gl'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const pad=28; const tmax=Math.max(t1,t2)*1.2; const pmax=Math.max(p1,p2)*1.4;
+  const sx=t=>(t/tmax)*(W-pad*2)+pad; const sy=p=>H-pad-(p/pmax)*(H-pad*2);
+  const slope=p1/t1;
+  ctx.beginPath(); ctx.strokeStyle='rgba(52,211,153,.55)'; ctx.lineWidth=1.8;
+  ctx.moveTo(sx(0),sy(0)); ctx.lineTo(sx(tmax),sy(slope*tmax)); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('T (K)',W-pad+2,H-pad+4); ctx.fillText('p',pad-8,pad-4);
+  ctx.beginPath(); ctx.arc(sx(t1),sy(p1),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.font='bold 10px Space Grotesk'; ctx.fillText('1',sx(t1)+7,sy(p1)-5);
+  ctx.beginPath(); ctx.arc(sx(t2),sy(p2),5,0,Math.PI*2); ctx.fillStyle='#fbbf24'; ctx.fill();
+  ctx.fillStyle='rgba(251,191,36,.9)'; ctx.fillText('2',sx(t2)+7,sy(p2)-5);
+}
+simGL();
+
+// ── COMBINED SIM ──────────────────────────────────────────────
+function simCombined(){
+  const p1=+document.getElementById('co-p1').value;
+  const v1=+document.getElementById('co-v1').value;
+  const t1=+document.getElementById('co-t1').value;
+  const p2=+document.getElementById('co-p2').value;
+  const t2=+document.getElementById('co-t2').value;
+  const v2=+(p1*v1*t2/(p2*t1)).toFixed(3);
+  document.getElementById('co-p1-v').textContent=p1+' kPa';
+  document.getElementById('co-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('co-t1-v').textContent=t1+' K';
+  document.getElementById('co-p2-v').textContent=p2+' kPa';
+  document.getElementById('co-t2-v').textContent=t2+' K';
+  const lhs=(p1*v1/t1).toFixed(4);
+  const rhs=(p2*v2/t2).toFixed(4);
+  document.getElementById('cor-lhs').textContent=lhs;
+  document.getElementById('cor-rhs').textContent=rhs;
+  document.getElementById('cor-v2').textContent=v2.toFixed(3)+' dm³';
+}
+simCombined();
+
+// ── KMT PARTICLE SIMULATOR ───────────────────────────────────
+(function(){
+  const cv = document.getElementById('kmt-canvas');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  let T = 300, N = 30;
+  let particles = [];
+  let wallHits = 0, lastHitCount = 0, hitTime = performance.now();
+
+  function resize(){
+    cv.width  = cv.offsetWidth;
+    cv.height = cv.offsetHeight || 220;
+  }
+
+  class Particle {
+    constructor(){
+      const W=cv.width, H=cv.height;
+      this.x = 20 + Math.random()*(W-40);
+      this.y = 20 + Math.random()*(H-40);
+      const speed = Math.sqrt(T/300) * (1 + Math.random()*0.6);
+      const angle = Math.random()*Math.PI*2;
+      this.vx = speed * Math.cos(angle);
+      this.vy = speed * Math.sin(angle);
+      this.r = 5;
+      this.color = `hsl(${190+Math.random()*60},80%,${55+Math.random()*20}%)`;
+    }
+    update(){
+      const W=cv.width, H=cv.height, r=this.r;
+      this.x += this.vx;
+      this.y += this.vy;
+      const speed = Math.sqrt(T/300);
+      const cur = Math.sqrt(this.vx*this.vx+this.vy*this.vy);
+      if(cur > 0.01){ const scale=speed/cur*1.002; if(Math.abs(scale-1)>0.05){ this.vx*=scale; this.vy*=scale; }}
+      if(this.x-r<0){ this.x=r; this.vx=Math.abs(this.vx); wallHits++; }
+      if(this.x+r>W){ this.x=W-r; this.vx=-Math.abs(this.vx); wallHits++; }
+      if(this.y-r<0){ this.y=r; this.vy=Math.abs(this.vy); wallHits++; }
+      if(this.y+r>H){ this.y=H-r; this.vy=-Math.abs(this.vy); wallHits++; }
+    }
+    draw(){
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color; ctx.fill();
+    }
+  }
+
+  function initParticles(){
+    resize();
+    particles=[];
+    for(let i=0;i<N;i++) particles.push(new Particle());
+  }
+
+  function draw(){
+    const W=cv.width, H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    // box glow
+    ctx.strokeStyle='rgba(56,189,248,.18)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(1,1,W-2,H-2);
+    // particles
+    particles.forEach(p=>{ p.update(); p.draw(); });
+    // stats update every 0.5s
+    const now=performance.now();
+    if(now-hitTime>500){
+      const rate=wallHits-lastHitCount;
+      lastHitCount=wallHits;
+      hitTime=now;
+      const avgSpeed=(Math.sqrt(T/300)).toFixed(2);
+      const pressureRel=(N*T/300/30).toFixed(2);
+      document.getElementById('ps-t').textContent=T;
+      document.getElementById('ps-n').textContent=N;
+      document.getElementById('ps-v').textContent='~'+avgSpeed;
+      document.getElementById('ps-p').textContent='~'+pressureRel;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  document.getElementById('kmt-t').addEventListener('input',function(){
+    T=+this.value;
+    document.getElementById('kmt-t-val').textContent=T;
+  });
+  document.getElementById('kmt-n').addEventListener('input',function(){
+    N=+this.value;
+    document.getElementById('kmt-n-val').textContent=N;
+    while(particles.length<N) particles.push(new Particle());
+    while(particles.length>N) particles.pop();
+  });
+
+  initParticles();
+  draw();
+  window.addEventListener('resize', ()=>{ resize(); particles.forEach(p=>{ p.x=Math.min(p.x,cv.width-10); p.y=Math.min(p.y,cv.height-10); }); });
+})();
+
+// ── CONVERTER TABS ───────────────────────────────────────────
+function convSwitch(btn,id){
+  document.querySelectorAll('.conv-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.conv-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('conv-'+id).classList.add('active');
+}
+
+// PRESSURE CONVERTER
+const PFac={pa:1,kpa:1e3,atm:101325,bar:1e5,mmhg:133.322};
+function convP(from){
+  const v=+document.getElementById('p-'+from).value;
+  const pa=v*PFac[from];
+  Object.keys(PFac).forEach(u=>{
+    if(u!==from){
+      const el=document.getElementById('p-'+u);
+      el.value=pa? +(pa/PFac[u]).toPrecision(6):'';
+    }
+  });
+}
+
+// VOLUME CONVERTER
+const VFac={m3:1,dm3:1e-3,cm3:1e-6,ml:1e-6,l:1e-3};
+function convV(from){
+  const v=+document.getElementById('v-'+from).value;
+  const m3=v*VFac[from];
+  Object.keys(VFac).forEach(u=>{
+    if(u!==from){
+      const el=document.getElementById('v-'+u);
+      el.value=m3? +(m3/VFac[u]).toPrecision(6):'';
+    }
+  });
+}
+
+// TEMPERATURE CONVERTER
+function convT(from){
+  const v=+document.getElementById('t-'+from).value;
+  let k,c,f;
+  if(from==='k'){ k=v; c=v-273; f=c*9/5+32; }
+  else if(from==='c'){ c=v; k=v+273; f=v*9/5+32; }
+  else { f=v; c=(v-32)*5/9; k=c+273; }
+  if(from!=='k') document.getElementById('t-k').value=+k.toFixed(3);
+  if(from!=='c') document.getElementById('t-c').value=+c.toFixed(3);
+  if(from!=='f') document.getElementById('t-f').value=+f.toFixed(3);
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// VAN DER WAALS Z-FACTOR EXPLORER
+// a: L²·atm/mol²    b: L/mol    R = 0.08206 L·atm/(mol·K)
+// Source: CRC Handbook of Chemistry & Physics
+// ═══════════════════════════════════════════════════════════
+const VDW_DB = {
+  // key: [a, b, fullName, category]
+  'He':   [0.0342,  0.02370, 'Helium',               'Noble gas'],
+  'Ne':   [0.2107,  0.01709, 'Neon',                 'Noble gas'],
+  'Ar':   [1.355,   0.03201, 'Argon',                'Noble gas'],
+  'Kr':   [2.349,   0.03978, 'Krypton',              'Noble gas'],
+  'Xe':   [4.250,   0.05105, 'Xenon',                'Noble gas'],
+  'H2':   [0.2476,  0.02661, 'Hydrogen',             'Diatomic'],
+  'N2':   [1.370,   0.03870, 'Nitrogen',             'Diatomic'],
+  'O2':   [1.382,   0.03186, 'Oxygen',               'Diatomic'],
+  'F2':   [1.171,   0.02896, 'Fluorine',             'Diatomic'],
+  'Cl2':  [6.579,   0.05622, 'Chlorine',             'Diatomic'],
+  'CO':   [1.505,   0.03985, 'Carbon monoxide',      'Diatomic'],
+  'NO':   [1.358,   0.02789, 'Nitric oxide',         'Diatomic'],
+  'CO2':  [3.658,   0.04286, 'Carbon dioxide',       'Triatomic'],
+  'SO2':  [6.865,   0.05679, 'Sulfur dioxide',       'Triatomic'],
+  'N2O':  [3.832,   0.04415, 'Nitrous oxide',        'Triatomic'],
+  'H2S':  [4.490,   0.04287, 'Hydrogen sulfide',     'Hydride'],
+  'HCl':  [3.716,   0.04081, 'Hydrogen chloride',    'Hydride'],
+  'HBr':  [4.510,   0.04431, 'Hydrogen bromide',     'Hydride'],
+  'NH3':  [4.225,   0.03707, 'Ammonia',              'H-bonding'],
+  'H2O':  [5.537,   0.03049, 'Water',                'H-bonding'],
+  'CH4':  [2.283,   0.04278, 'Methane',              'Alkane'],
+  'C2H6': [5.570,   0.06499, 'Ethane',               'Alkane'],
+  'C2H4': [4.552,   0.05821, 'Ethylene',             'Alkene'],
+  'C3H8': [9.385,   0.09049, 'Propane',              'Alkane'],
+  'C6H6': [18.82,   0.1193,  'Benzene',              'Aromatic'],
+  'CCl4': [20.01,   0.1281,  'Carbon tetrachloride', 'Haloalkane'],
+};
+
+const VDW_ALIAS = {
+  'hydrogen':'H2','helium':'He','nitrogen':'N2','oxygen':'O2',
+  'neon':'Ne','argon':'Ar','krypton':'Kr','xenon':'Xe',
+  'fluorine':'F2','chlorine':'Cl2',
+  'carbon monoxide':'CO','carbon dioxide':'CO2',
+  'sulfur dioxide':'SO2','sulphur dioxide':'SO2',
+  'nitric oxide':'NO','nitrous oxide':'N2O',
+  'ammonia':'NH3','water':'H2O',
+  'hydrogen sulfide':'H2S','hydrogen sulphide':'H2S',
+  'hydrogen chloride':'HCl','hydrochloric acid':'HCl',
+  'hydrogen bromide':'HBr','hydrobromic acid':'HBr',
+  'methane':'CH4','ethane':'C2H6','ethylene':'C2H4',
+  'propane':'C3H8','benzene':'C6H6',
+  'carbon tetrachloride':'CCl4','tetrachloromethane':'CCl4',
+  'nitrous oxide':'N2O','laughing gas':'N2O',
+};
+
+const R_L = 0.08206; // L·atm/(mol·K)
+const VDW_COLORS = ['#38bdf8','#f87171','#34d399','#a78bfa','#fb923c'];
+
+// Resolve typed string → DB key
+function vdwResolve(raw) {
+  const s = raw.trim();
+  // Direct match (case-insensitive formula)
+  for (const k of Object.keys(VDW_DB)) {
+    if (k.toLowerCase() === s.toLowerCase()) return k;
+  }
+  // Alias match
+  const alias = VDW_ALIAS[s.toLowerCase()];
+  if (alias) return alias;
+  // Partial match on full name
+  for (const [k,v] of Object.entries(VDW_DB)) {
+    if (v[2].toLowerCase().includes(s.toLowerCase())) return k;
+  }
+  return null;
+}
+
+// Solve van der Waals cubic for Vm (L/mol) at given p (atm), T (K)
+// Uses Newton's method; returns null if no physical gas-phase root
+function solveVm(p, T, a, b) {
+  const RT = R_L * T;
+  // Start from ideal gas volume, ensure > b
+  let Vm = Math.max(RT / p, b * 1.5);
+  for (let i = 0; i < 200; i++) {
+    const Vm2 = Vm * Vm, Vm3 = Vm2 * Vm;
+    const f  = (p + a / Vm2) * (Vm - b) - RT;
+    const df = (p + a / Vm2) - 2 * a * (Vm - b) / Vm3;
+    if (Math.abs(df) < 1e-15) break;
+    let dVm = -f / df;
+    // Clamp step to avoid jumping below b
+    if (Vm + dVm <= b * 1.001) dVm = (b * 1.01 - Vm) * 0.5;
+    Vm += dVm;
+    if (Math.abs(dVm) < 1e-12) break;
+  }
+  if (!isFinite(Vm) || Vm <= b) return null;
+  // Verify solution
+  const residual = Math.abs((p + a/(Vm*Vm))*(Vm-b) - R_L*T);
+  if (residual > 0.1 * p) return null;
+  return Vm;
+}
+
+// Compute Z vs p curve; returns {pArr, zArr}
+function computeZCurve(a, b, T, nPts=100) {
+  const pArr=[], zArr=[];
+  for (let i=1; i<=nPts; i++) {
+    const p = i * 10; // 10 to 1000 atm
+    const Vm = solveVm(p, T, a, b);
+    if (Vm !== null) {
+      pArr.push(p);
+      zArr.push(parseFloat((p * Vm / (R_L * T)).toFixed(5)));
+    }
+  }
+  return {pArr, zArr};
+}
+
+// Critical temperature: Tc = 8a/(27Rb)
+function critTemp(a,b){ return +(8*a/(27*R_L*b)).toFixed(1); }
+
+// State
+let vdwSelected = []; // [{key, colorIdx}]
+let vdwT = 298;
+let vdwChartInst = null;
+
+function vdwInitChart() {
+  const ctx = document.getElementById('vdw-chart').getContext('2d');
+  const idealData = [];
+  for(let i=1;i<=100;i++) idealData.push({x:i*10, y:1});
+  vdwChartInst = new Chart(ctx, {
+    type:'line',
+    data:{ datasets:[{
+      label:'Ideal gas',
+      data: idealData,
+      borderColor:'rgba(56,189,248,0.35)',
+      borderDash:[7,4], borderWidth:1.5, pointRadius:0, parsing:false
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:true,
+      parsing:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          backgroundColor:'rgba(3,6,15,.97)',
+          borderColor:'rgba(56,189,248,.18)', borderWidth:1,
+          titleColor:'#38bdf8', bodyColor:'#8fa3be', padding:10, cornerRadius:8,
+          callbacks:{
+            title: items => 'p = '+items[0].raw.x+' atm',
+            label: item => item.dataset.label+':  Z = '+item.raw.y.toFixed(4)
+          }
+        }
+      },
+      scales:{
+        x:{
+          type:'linear', min:0, max:1000,
+          title:{display:true,text:'Pressure (atm)',font:{size:11},color:'#4a6080'},
+          ticks:{font:{size:10},color:'#3d5068'},
+          grid:{color:'rgba(255,255,255,0.04)'}
+        },
+        y:{
+          title:{display:true,text:'Z = pVm/RT',font:{size:11},color:'#4a6080'},
+          ticks:{font:{size:10},color:'#3d5068'},
+          grid:{color:'rgba(255,255,255,0.04)'}
+        }
+      },
+      animation:{duration:500,easing:'easeOutQuart'}
+    }
+  });
+}
+
+function vdwRedraw() {
+  if(!vdwChartInst) vdwInitChart();
+  // Rebuild datasets: ideal first, then each selected compound
+  const idealData = [];
+  for(let i=1;i<=100;i++) idealData.push({x:i*10, y:1});
+  const datasets = [{
+    label:'Ideal gas',
+    data: idealData,
+    borderColor:'rgba(56,189,248,0.35)',
+    borderDash:[7,4], borderWidth:1.5, pointRadius:0, parsing:false
+  }];
+  let legendHTML = '';
+  let infoHTML = '';
+
+  for(const sel of vdwSelected){
+    const [a,b,name] = VDW_DB[sel.key];
+    const col = VDW_COLORS[sel.colorIdx];
+    const {pArr,zArr} = computeZCurve(a,b,vdwT);
+    const data = pArr.map((p,i)=>({x:p,y:zArr[i]}));
+    datasets.push({
+      label: sel.key+' ('+name+')',
+      data, borderColor:col, borderWidth:2.5,
+      pointRadius:0, tension:0.25, parsing:false
+    });
+    legendHTML += `<div class="vdw-leg-item"><div class="vdw-leg-dot" style="background:${col}"></div><span>${sel.key} — ${name}</span></div>`;
+    const Tc = critTemp(a,b);
+    const zMin = Math.min(...zArr).toFixed(3);
+    const zMax = Math.max(...zArr).toFixed(3);
+    infoHTML += `<div class="vdw-info-card">
+      <div class="vic-name" style="color:${col}">${sel.key} — ${name}</div>
+      <div class="vic-vals">a = ${a} L²·atm mol⁻²<br>b = ${b} L mol⁻¹<br>Tc ≈ ${Tc} K<br>Z range: ${zMin} → ${zMax} at ${vdwT} K</div>
+    </div>`;
+  }
+
+  vdwChartInst.data.datasets = datasets;
+  vdwChartInst.update();
+
+  legendHTML += `<div class="vdw-leg-item"><div class="vdw-leg-dot" style="background:rgba(56,189,248,0.35);border:1px dashed"></div><span>Ideal gas (Z = 1)</span></div>`;
+  document.getElementById('vdw-legend').innerHTML = legendHTML;
+  document.getElementById('vdw-info-row').innerHTML = infoHTML;
+  document.getElementById('vdw-empty').style.display = vdwSelected.length ? 'none' : 'block';
+}
+
+function vdwRenderChips() {
+  const el = document.getElementById('vdw-chips');
+  if(!vdwSelected.length){
+    el.innerHTML='<span style="font-size:11.5px;color:var(--dim);padding-top:6px;">No compounds added yet — use the quick add buttons above.</span>';
+    return;
+  }
+  el.innerHTML = vdwSelected.map((sel,i)=>{
+    const col = VDW_COLORS[sel.colorIdx];
+    return `<span class="vdw-chip" style="color:${col};border-color:${col}40;background:${col}14">
+      ${sel.key}
+      <button onclick="vdwRemove(${i})" title="Remove">×</button>
+    </span>`;
+  }).join('');
+}
+
+function vdwAdd() {
+  const raw = document.getElementById('vdw-inp').value;
+  if(!raw.trim()){ vdwShowErr('Please type a compound name or formula.'); return; }
+  vdwAddKey(vdwResolve(raw));
+  if(vdwResolve(raw)) document.getElementById('vdw-inp').value = '';
+}
+
+function vdwAddKey(key) {
+  if(!key){ vdwShowErr('Compound not found. Try: N2, CO2, NH3, H2, He, CH4, H2O, Xe, SO2, HCl…'); return; }
+  if(vdwSelected.find(s=>s.key===key)){ vdwShowErr(key+' is already on the graph.'); return; }
+  if(vdwSelected.length>=5){ vdwShowErr('Maximum 5 compounds at once — remove one first.'); return; }
+  const colorIdx = vdwSelected.length; // next available color
+  vdwSelected.push({key, colorIdx});
+  vdwHideErr();
+  vdwRenderChips();
+  vdwRedraw();
+}
+
+function vdwRemove(i) {
+  vdwSelected.splice(i,1);
+  // Reassign color indices
+  vdwSelected.forEach((s,j)=>s.colorIdx=j);
+  vdwRenderChips();
+  vdwRedraw();
+}
+
+function vdwSetT(t, btn) {
+  if(!t || t<50 || t>2000){ vdwShowErr('Temperature must be between 50 K and 2000 K.'); return; }
+  vdwT = t;
+  vdwHideErr();
+  document.querySelectorAll('.vdw-tbtn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  vdwRedraw();
+}
+
+function vdwShowErr(msg){
+  const el=document.getElementById('vdw-err');
+  el.textContent='⚠ '+msg; el.style.display='block';
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',4000);
+}
+function vdwHideErr(){ document.getElementById('vdw-err').style.display='none'; }
+
+function vdwOnInput() {
+  const raw = document.getElementById('vdw-inp').value.trim();
+  if(raw && !vdwResolve(raw)) {
+    // Show partial matches as hints
+    const matches = Object.entries(VDW_DB)
+      .filter(([k,v])=>k.toLowerCase().includes(raw.toLowerCase())||v[2].toLowerCase().includes(raw.toLowerCase()))
+      .slice(0,4).map(([k,v])=>k).join(', ');
+    if(matches) vdwShowErr('Not found. Did you mean: '+matches+'?');
+  } else {
+    vdwHideErr();
+  }
+}
+
+// Auto-load N2 vs NH3 as the classic comparison
+vdwAddKey('N2');
+vdwAddKey('NH3');
+
+</script>
+<style>
+:root {
+  --bg:#020509;--surface:#060c18;--card:rgba(8,16,36,0.7);--card-solid:#080f22;
+  --border:rgba(56,189,248,.14);--border2:rgba(255,255,255,.055);
+  --text:#e2e8f0;--muted:#8fa3be;--dim:#3d5068;
+  --blue:#38bdf8;--bd:rgba(56,189,248,.1);
+  --formula:#fcd34d;--fd:rgba(252,211,77,.1);
+  --green:#34d399;--gd:rgba(52,211,153,.1);
+  --red:#f87171;--rd:rgba(248,113,113,.1);
+  --purple:#a78bfa;--pd:rgba(167,139,250,.1);
+  --amber:#fb923c;--ad:rgba(251,146,60,.1);
+  --r:14px;--rs:10px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+input[type=number]{-moz-appearance:textfield;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--bg);display:flex;min-height:100vh;line-height:1.6;overflow-x:hidden;}
+
+/* ── CURSOR SPOTLIGHT ──────────────────────────────────────── */
+#spl{position:fixed;width:700px;height:700px;border-radius:50%;
+  background:radial-gradient(circle,rgba(56,189,248,.028) 0%,transparent 65%);
+  transform:translate(-50%,-50%);pointer-events:none;z-index:1;
+  transition:left .12s ease,top .12s ease;}
+
+/* ── FLOATING ORBS ─────────────────────────────────────────── */
+.orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;}
+.orb1{width:800px;height:800px;background:radial-gradient(circle,rgba(56,189,248,.16),transparent 70%);top:-300px;right:-250px;animation:of1 20s ease-in-out infinite;}
+.orb2{width:650px;height:650px;background:radial-gradient(circle,rgba(167,139,250,.14),transparent 70%);bottom:5%;left:-250px;animation:of2 26s ease-in-out infinite;}
+.orb3{width:550px;height:550px;background:radial-gradient(circle,rgba(52,211,153,.09),transparent 70%);bottom:-150px;right:18%;animation:of3 22s ease-in-out infinite;}
+@keyframes of1{0%,100%{transform:translate(0,0);}50%{transform:translate(-70px,110px);}}
+@keyframes of2{0%,100%{transform:translate(0,0);}50%{transform:translate(100px,-80px);}}
+@keyframes of3{0%,100%{transform:translate(0,0);}50%{transform:translate(-90px,65px);}}
+
+/* ── PROGRESS BAR ──────────────────────────────────────────── */
+#pbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:999;background:rgba(255,255,255,.03);}
+#pfill{height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa 50%,#34d399);width:0;transition:width .12s;box-shadow:0 0 14px rgba(56,189,248,.55);}
+
+/* ── SIDEBAR ───────────────────────────────────────────────── */
+nav{width:244px;min-width:244px;background:rgba(2,5,9,.9);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-right:1px solid rgba(255,255,255,.055);position:fixed;top:0;left:0;height:100vh;overflow-y:auto;padding:0 0 24px;z-index:100;}
+nav::-webkit-scrollbar{width:3px;}nav::-webkit-scrollbar-thumb{background:rgba(56,189,248,.18);border-radius:2px;}
+
+.nav-logo{padding:24px 20px 20px;position:relative;border-bottom:1px solid rgba(255,255,255,.055);}
+.nav-logo::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.28),rgba(167,139,250,.2),transparent);}
+.nav-logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:3px;}
+.nav-logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;font-family:'Space Grotesk',sans-serif;flex-shrink:0;box-shadow:0 4px 16px rgba(56,189,248,.35);}
+.nav-logo h2{color:#fff;font-size:14px;font-weight:800;letter-spacing:-.01em;font-family:'Space Grotesk',sans-serif;}
+.nav-logo p{color:var(--dim);font-size:11px;font-weight:500;padding-left:40px;}
+.nav-badge{display:inline-flex;align-items:center;gap:5px;margin-top:10px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);color:var(--blue);border-radius:20px;padding:3px 11px;font-size:10px;font-weight:700;letter-spacing:.03em;}
+.nav-dot{width:5px;height:5px;border-radius:50%;background:var(--blue);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+
+.ns{font-size:9px;font-weight:800;letter-spacing:.13em;color:var(--dim);padding:20px 20px 6px;text-transform:uppercase;}
+
+/* Clean icon-box system */
+nav a{display:flex;align-items:center;gap:10px;padding:7px 16px;color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:500;border-left:2px solid transparent;transition:all .18s;position:relative;}
+nav a:hover{color:rgba(255,255,255,.88);background:rgba(56,189,248,.04);}
+nav a.active{color:#fff;background:linear-gradient(90deg,rgba(56,189,248,.1),transparent);border-left-color:var(--blue);}
+nav a.active::after{content:'';position:absolute;right:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,rgba(56,189,248,.4),transparent);}
+
+/* Icon box */
+.ico{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;font-family:'Space Grotesk',sans-serif;transition:all .18s;letter-spacing:0;}
+.ico.bl{background:rgba(56,189,248,.12);color:var(--blue);border:1px solid rgba(56,189,248,.2);}
+.ico.gr{background:rgba(52,211,153,.12);color:var(--green);border:1px solid rgba(52,211,153,.2);}
+.ico.rd{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.2);}
+.ico.pu{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.2);}
+.ico.am{background:rgba(251,146,60,.12);color:var(--amber);border:1px solid rgba(251,146,60,.2);}
+nav a:hover .ico{transform:scale(1.08);}
+nav a.active .ico.bl{background:rgba(56,189,248,.2);box-shadow:0 0 10px rgba(56,189,248,.2);}
+nav a.active .ico.gr{background:rgba(52,211,153,.2);box-shadow:0 0 10px rgba(52,211,153,.2);}
+nav a.active .ico.rd{background:rgba(248,113,113,.2);box-shadow:0 0 10px rgba(248,113,113,.2);}
+nav a.active .ico.pu{background:rgba(167,139,250,.2);box-shadow:0 0 10px rgba(167,139,250,.2);}
+nav a.active .ico.am{background:rgba(251,146,60,.2);box-shadow:0 0 10px rgba(251,146,60,.2);}
+
+/* ── MAIN ──────────────────────────────────────────────────── */
+main{margin-left:244px;flex:1;position:relative;z-index:1;}
+
+/* ── HERO ──────────────────────────────────────────────────── */
+.hero{padding:80px 60px 64px;background:var(--bg);position:relative;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.05);min-height:420px;display:flex;align-items:center;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 90% 100% at 10% 50%,rgba(56,189,248,.07) 0%,transparent 65%),radial-gradient(ellipse 60% 70% at 85% 10%,rgba(167,139,250,.1) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 55% 90%,rgba(52,211,153,.05) 0%,transparent 60%);pointer-events:none;}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.hi{position:relative;z-index:2;max-width:680px;}
+
+.hero-eyebrow{display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);color:var(--blue);border-radius:20px;padding:4px 14px;font-size:10.5px;font-weight:700;letter-spacing:.05em;margin-bottom:22px;text-transform:uppercase;}
+
+/* Word-by-word title reveal */
+.hero h1{font-size:50px;font-weight:900;line-height:1.05;letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif;margin-bottom:14px;}
+.hero h1 .w{display:inline-block;opacity:0;transform:translateY(22px);animation:win .7s cubic-bezier(.16,1,.3,1) forwards;}
+.hero h1 .w:nth-child(1){animation-delay:.1s;}
+.hero h1 .w:nth-child(2){animation-delay:.28s;}
+.hero h1 .w.blu{background:linear-gradient(135deg,#fff 0%,#38bdf8 55%,#a78bfa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+@keyframes win{to{opacity:1;transform:translateY(0);}}
+
+.hero .sub{color:var(--muted);font-size:15px;line-height:1.65;max-width:530px;font-weight:400;opacity:0;transform:translateY(14px);animation:win .7s cubic-bezier(.16,1,.3,1) .46s forwards;}
+.hero-tags{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap;opacity:0;animation:win .6s ease .6s forwards;}
+.hero-tags span{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:var(--muted);border-radius:20px;padding:4px 13px;font-size:11.5px;font-weight:500;transition:all .2s;}
+.hero-tags span:hover{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.28);color:var(--blue);}
+
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:38px;border:1px solid rgba(255,255,255,.07);border-radius:var(--r);overflow:hidden;background:rgba(255,255,255,.02);backdrop-filter:blur(10px);opacity:0;animation:win .6s ease .75s forwards;}
+.hs{padding:20px 18px;text-align:center;border-right:1px solid rgba(255,255,255,.06);position:relative;cursor:default;}
+.hs:last-child{border-right:none;}
+.hs::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(56,189,248,.04),transparent);opacity:0;transition:opacity .3s;}
+.hs:hover::after{opacity:1;}
+.hs .num{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif;background:linear-gradient(135deg,#38bdf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hs .lbl{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-top:5px;font-weight:700;}
+
+/* ── SECTIONS ──────────────────────────────────────────────── */
+section{padding:54px 60px;border-bottom:1px solid rgba(255,255,255,.04);position:relative;}
+section:nth-child(odd){background:var(--surface);}
+section:nth-child(even){background:var(--bg);}
+
+.stitle{font-size:24px;font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:12px;font-family:'Space Grotesk',sans-serif;letter-spacing:-.015em;}
+.title-text{background:linear-gradient(90deg,var(--blue) 0%,var(--purple) 55%,var(--blue) 100%);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 5s linear infinite;}
+@keyframes shimmer{0%{background-position:0% center;}100%{background-position:200% center;}}
+.stag{font-size:10px;font-weight:700;padding:3px 11px;border-radius:20px;background:rgba(56,189,248,.08);color:var(--blue);border:1px solid rgba(56,189,248,.16);-webkit-text-fill-color:var(--blue);-webkit-background-clip:unset;background-clip:unset;letter-spacing:.03em;white-space:nowrap;}
+.ssub{color:var(--muted);font-size:13.5px;margin-bottom:28px;max-width:580px;}
+
+/* ── FORMULA CARDS ─────────────────────────────────────────── */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:14px;margin-bottom:22px;}
+
+/* Animated border glow on cards */
+.fcard{background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:var(--r);padding:18px 20px;transition:border-color .3s,box-shadow .3s;cursor:default;position:relative;overflow:hidden;transform-style:preserve-3d;}
+.fcard::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(56,189,248,.07) 0%,transparent 55%);opacity:0;transition:opacity .3s;pointer-events:none;}
+.fcard:hover::before{opacity:1;}
+.fcard:hover{border-color:rgba(56,189,248,.38);box-shadow:0 0 0 1px rgba(56,189,248,.1),0 0 50px rgba(56,189,248,.1),0 20px 60px rgba(0,0,0,.55);}
+/* Sweep glow line on top */
+.fcard::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.8),transparent);transition:left .4s ease;pointer-events:none;}
+.fcard:hover::after{left:100%;}
+
+.fcard .law{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--dim);letter-spacing:.1em;}
+.fcard .formula{font-size:22px;font-weight:700;color:var(--formula);font-family:'Space Grotesk',sans-serif;margin:8px 0 6px;text-shadow:0 0 30px rgba(252,211,77,.22);transition:text-shadow .3s;}
+.fcard:hover .formula{text-shadow:0 0 40px rgba(252,211,77,.55),0 0 80px rgba(252,211,77,.2);}
+.fcard .cond{font-size:11.5px;color:var(--muted);}
+.fcard .fnote{font-size:11.5px;color:var(--text);margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);opacity:.72;}
+
+/* ── UNITS ─────────────────────────────────────────────────── */
+.ugrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0;}
+.ucard{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border2);border-radius:var(--r);padding:16px 10px;text-align:center;transition:border-color .3s,box-shadow .3s;cursor:default;position:relative;overflow:hidden;}
+.ucard::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(252,211,77,.7),transparent);transition:left .4s;pointer-events:none;}
+.ucard:hover::after{left:100%;}
+.ucard:hover{border-color:rgba(252,211,77,.28);box-shadow:0 0 30px rgba(252,211,77,.08),0 8px 30px rgba(0,0,0,.4);}
+.ucard .sym{font-size:24px;font-weight:800;color:var(--formula);font-family:'Space Grotesk',sans-serif;}
+.ucard .un{font-size:10px;color:var(--dim);margin:3px 0;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+.ucard .uv{font-size:11.5px;font-weight:700;color:var(--blue);}
+.ucard .uz{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4;}
+
+/* ── TABLES ────────────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0;border-radius:var(--r);overflow:hidden;}
+.tbl th{background:rgba(56,189,248,.08);color:var(--blue);padding:11px 16px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.tbl td{padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;line-height:1.5;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(56,189,248,.03);}
+
+/* ── CHART CARDS ───────────────────────────────────────────── */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;margin:20px 0;}
+.ccard{background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--r);padding:22px;transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden;}
+.ccard::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.7),transparent);transition:left .45s;pointer-events:none;}
+.ccard:hover::after{left:100%;}
+.ccard:hover{border-color:rgba(56,189,248,.28);box-shadow:0 0 60px rgba(56,189,248,.08),0 20px 60px rgba(0,0,0,.5);}
+.ccard h4{font-size:12.5px;font-weight:700;color:var(--blue);margin-bottom:4px;letter-spacing:.01em;}
+.ccard .cdesc{font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.55;}
+.ccard canvas{max-height:190px;}
+
+/* ── KMT ───────────────────────────────────────────────────── */
+.kmtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:20px 0;}
+.kmtcard{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border2);border-radius:var(--r);padding:18px;transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden;}
+.kmtcard::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.5),transparent);transition:left .4s;pointer-events:none;}
+.kmtcard:hover::after{left:100%;}
+.kmtcard.key{background:rgba(10,22,50,.72);border-color:rgba(56,189,248,.22);}
+.kmtcard.key:hover{border-color:rgba(56,189,248,.4);box-shadow:0 0 40px rgba(56,189,248,.1),0 8px 30px rgba(0,0,0,.4);}
+.kmtcard .knum{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.04);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-bottom:12px;border:1px solid rgba(255,255,255,.07);}
+.kmtcard.key .knum{background:rgba(56,189,248,.15);color:var(--blue);border-color:rgba(56,189,248,.3);}
+.kmtcard h4{font-size:13px;font-weight:700;margin-bottom:6px;}
+.kmtcard p{font-size:11.5px;color:var(--muted);line-height:1.55;}
+.starbadge{display:inline-flex;align-items:center;gap:4px;background:rgba(252,211,77,.1);color:var(--formula);border:1px solid rgba(252,211,77,.22);font-size:9.5px;padding:2px 9px;border-radius:12px;margin-bottom:8px;font-weight:700;}
+
+/* ── WORKED EXAMPLES ───────────────────────────────────────── */
+.we{background:rgba(10,8,3,.65);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.18);border-left:3px solid var(--amber);border-radius:var(--r);padding:20px 22px;margin:16px 0;position:relative;overflow:hidden;}
+.we::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(251,146,60,.05) 0%,transparent 50%);pointer-events:none;}
+.we .wetitle{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--amber);letter-spacing:.1em;margin-bottom:10px;}
+.we .weq{font-weight:600;margin-bottom:13px;font-size:13.5px;line-height:1.65;}
+.we .wes{font-size:12.5px;margin-bottom:5px;color:var(--muted);line-height:1.7;}
+.we .wef{font-family:'Space Grotesk',sans-serif;color:var(--formula);font-size:14px;font-weight:700;}
+.we .wea{margin-top:14px;padding:10px 14px;border-top:1px solid rgba(251,146,60,.15);background:rgba(251,146,60,.06);border-radius:8px;font-weight:700;font-size:13.5px;color:var(--amber);}
+
+/* ── PRACTICE QUESTIONS ────────────────────────────────────── */
+.pq{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:var(--r);padding:20px 22px;margin:12px 0;transition:border-color .25s,box-shadow .25s;position:relative;overflow:hidden;}
+.pq::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(52,211,153,.6),transparent);transition:left .45s;pointer-events:none;}
+.pq:hover::after{left:100%;}
+.pq:hover{border-color:rgba(52,211,153,.25);box-shadow:0 4px 30px rgba(0,0,0,.3);}
+.pq .pqh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.pq .pqnum{font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+.pq .pqq{font-weight:600;font-size:13.5px;line-height:1.65;}
+.pq .pqsub{font-size:11.5px;color:var(--dim);margin-top:3px;}
+.tbtn{min-width:90px;padding:7px 16px;background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.22);border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:'Inter',sans-serif;position:relative;overflow:hidden;}
+.tbtn::after{content:'';position:absolute;inset:0;background:rgba(52,211,153,.12);transform:scaleX(0);transform-origin:left;transition:transform .2s;}
+.tbtn:hover::after{transform:scaleX(1);}
+.tbtn:hover{border-color:var(--green);box-shadow:0 0 20px rgba(52,211,153,.18);}
+.tbtn.open{background:rgba(255,255,255,.04);color:var(--muted);border-color:var(--border2);}
+.tbtn.open::after{display:none;}
+.pqans{overflow:hidden;max-height:0;transition:max-height .5s ease,padding .3s ease,margin .3s ease,border-color .3s;padding-top:0;margin-top:0;border-top:1px solid transparent;}
+.pqans.vis{max-height:1400px;padding-top:16px;margin-top:16px;border-top-color:rgba(255,255,255,.06);}
+.pqans p{font-size:12.5px;margin-bottom:7px;line-height:1.7;color:var(--muted);}
+.pqans .af{font-family:'Space Grotesk',sans-serif;color:var(--formula);font-size:13.5px;font-weight:700;}
+.pqans .afin{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.18);padding:9px 14px;border-radius:8px;margin-top:10px;font-weight:700;font-size:12.5px;color:var(--green);}
+
+/* ── CALLOUTS ──────────────────────────────────────────────── */
+.co{border-radius:var(--rs);padding:15px 18px;margin:14px 0;font-size:12.5px;line-height:1.7;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.co.blue{background:rgba(56,189,248,.06);border-left:3px solid var(--blue);}
+.co.red{background:rgba(248,113,113,.06);border-left:3px solid var(--red);}
+.co.purple{background:rgba(167,139,250,.06);border-left:3px solid var(--purple);}
+.co.green{background:rgba(52,211,153,.06);border-left:3px solid var(--green);}
+.co.amber{background:rgba(251,146,60,.06);border-left:3px solid var(--amber);}
+.co.blue strong{color:var(--blue);}
+.co.red strong{color:var(--red);}
+.co.purple strong{color:var(--purple);}
+.co.green strong{color:var(--green);}
+.co.amber strong{color:var(--amber);}
+
+/* ── LEVEL BADGES ──────────────────────────────────────────── */
+.lvl{display:inline-block;padding:2px 9px;border-radius:10px;font-size:9.5px;font-weight:700;text-transform:uppercase;margin-left:6px;letter-spacing:.04em;}
+.l1{background:var(--gd);color:var(--green);border:1px solid rgba(52,211,153,.2);}
+.l2{background:var(--ad);color:var(--amber);border:1px solid rgba(251,146,60,.2);}
+.l3{background:var(--rd);color:var(--red);border:1px solid rgba(248,113,113,.2);}
+
+/* ── DIAGRAMS ──────────────────────────────────────────────── */
+.diagbox{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin:16px 0;}
+.diagbox h4{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:16px;text-align:center;letter-spacing:.01em;}
+.diagrow{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;}
+.diagpanel{flex:1;min-width:200px;max-width:280px;text-align:center;}
+.diagpanel p{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;}
+
+/* ── MISTAKE ROWS ──────────────────────────────────────────── */
+.mistake-row td:first-child{color:var(--red);font-weight:600;}
+.mistake-row td:nth-child(2){color:var(--green);font-weight:600;}
+
+/* ── SCROLL TOP ────────────────────────────────────────────── */
+#top-btn{position:fixed;bottom:28px;right:28px;width:44px;height:44px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.22);color:var(--blue);border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .25s;z-index:200;backdrop-filter:blur(12px);box-shadow:0 4px 20px rgba(0,0,0,.4);}
+#top-btn:hover{background:rgba(56,189,248,.22);transform:translateY(-3px);box-shadow:0 8px 30px rgba(56,189,248,.25);}
+
+/* ── SCROLL REVEAL ─────────────────────────────────────────── */
+.fi{opacity:0;transform:translateY(28px);transition:opacity .65s cubic-bezier(.16,1,.3,1),transform .65s cubic-bezier(.16,1,.3,1);}
+.fi.vis{opacity:1;transform:translateY(0);}
+.fi.delay1{transition-delay:.1s;}
+.fi.delay2{transition-delay:.2s;}
+.fi.delay3{transition-delay:.31s;}
+
+section::after{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.06),rgba(167,139,250,.06),transparent);margin-top:24px;}
+
+@media(max-width:900px){
+  nav{display:none;}main{margin-left:0;}
+  section{padding:34px 22px;}.ugrid{grid-template-columns:repeat(3,1fr);}
+  .cgrid{grid-template-columns:1fr;}.hero{padding:44px 24px;min-height:auto;}
+  .hero h1{font-size:36px;}.hero-stats{grid-template-columns:repeat(2,1fr);}
+}
+
+/* ── FLIP CARDS ─────────────────────────────────────────────── */
+.fcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin:20px 0;}
+.fc{perspective:1100px;height:170px;cursor:pointer;user-select:none;}
+.fc-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.16,1,.3,1);}
+.fc.flipped .fc-inner{transform:rotateY(180deg);}
+.fc-front,.fc-back{position:absolute;inset:0;border-radius:var(--r);backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;}
+.fc-front{background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--border);border-left:3px solid var(--blue);}
+.fc-front::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.7),transparent);transition:left .4s;pointer-events:none;}
+.fc:hover .fc-front::after{left:100%;}
+.fc-back{background:rgba(6,16,36,.97);border:1px solid rgba(52,211,153,.3);border-left:3px solid var(--green);transform:rotateY(180deg);}
+.fc-front .fl{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--dim);letter-spacing:.1em;}
+.fc-front .ff{font-size:21px;font-weight:700;color:var(--formula);font-family:'Space Grotesk',sans-serif;text-shadow:0 0 24px rgba(252,211,77,.2);margin:6px 0;}
+.fc-front .fh{font-size:10px;color:var(--dim);display:flex;align-items:center;gap:5px;}
+.fc-back .bt{font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.fc-back .bc{font-size:12px;color:var(--text);line-height:1.58;}
+.fc-back .bg{font-size:11px;color:var(--muted);margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.06);}
+.fc-flip-hint{font-size:11px;color:var(--dim);text-align:center;margin-top:-4px;margin-bottom:10px;}
+
+/* ── GAS LAW SIMULATOR ───────────────────────────────────────── */
+.sim-tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
+.sim-tab{padding:8px 18px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;}
+.sim-tab.active{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.3);color:var(--blue);}
+.sim-tab:hover:not(.active){color:var(--text);border-color:rgba(255,255,255,.15);}
+.sim-body{display:none;}
+.sim-body.active{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+@media(max-width:750px){.sim-body.active{grid-template-columns:1fr;}}
+.sim-sliders{display:flex;flex-direction:column;gap:20px;}
+.sim-row label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text);}
+.sim-row label .sv{color:var(--formula);font-family:'Space Grotesk',sans-serif;font-size:15px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.1);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#a78bfa);cursor:pointer;box-shadow:0 0 12px rgba(56,189,248,.45);border:2px solid rgba(255,255,255,.2);}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#a78bfa);cursor:pointer;border:2px solid rgba(255,255,255,.2);}
+.sim-result{background:rgba(8,16,38,.75);border:1px solid rgba(56,189,248,.2);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:14px;align-self:start;}
+.sim-rrow{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.03);border-radius:8px;border:1px solid rgba(255,255,255,.05);}
+.sim-rrow.hi{background:rgba(52,211,153,.07);border-color:rgba(52,211,153,.2);}
+.sim-rrow .rl{font-size:12px;color:var(--muted);}
+.sim-rrow .rv{font-size:16px;font-weight:800;color:var(--blue);font-family:'Space Grotesk',sans-serif;}
+.sim-rrow.hi .rv{color:var(--green);font-size:22px;}
+.sim-eq{text-align:center;font-size:12px;color:var(--dim);margin-top:4px;font-style:italic;}
+.sim-canvas-wrap{position:relative;margin-top:10px;}
+#sim-canvas{border-radius:8px;background:rgba(2,8,18,.8);border:1px solid rgba(56,189,248,.1);display:block;width:100%;height:130px;}
+
+/* ── KMT PARTICLE CANVAS ────────────────────────────────────── */
+.pbox{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin:20px 0;}
+.pbox h4{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:4px;}
+.pbox .pdesc{font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.55;}
+#kmt-canvas{border:1px solid rgba(56,189,248,.15);border-radius:10px;background:rgba(2,8,20,.85);display:block;width:100%;}
+.psliders{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+@media(max-width:600px){.psliders{grid-template-columns:1fr;}}
+.psl-row{display:flex;flex-direction:column;gap:7px;}
+.psl-row label{font-size:12.5px;font-weight:600;color:var(--text);display:flex;justify-content:space-between;}
+.psl-row label span{color:var(--formula);font-family:'Space Grotesk',sans-serif;}
+.pstats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.pstat{flex:1;min-width:90px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;text-align:center;}
+.pstat .psv{font-size:20px;font-weight:800;font-family:'Space Grotesk',sans-serif;background:linear-gradient(135deg,#38bdf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.pstat .psl{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-top:3px;font-weight:700;}
+
+/* ── UNIT CONVERTER ─────────────────────────────────────────── */
+.conv-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.conv-tab{padding:8px 20px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;}
+.conv-tab.active{background:rgba(252,211,77,.1);border-color:rgba(252,211,77,.3);color:var(--formula);}
+.conv-tab:hover:not(.active){color:var(--text);}
+.conv-panel{display:none;}
+.conv-panel.active{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px;}
+.conv-field{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;transition:border-color .25s,box-shadow .25s;}
+.conv-field:focus-within{border-color:rgba(252,211,77,.35);box-shadow:0 0 22px rgba(252,211,77,.07);}
+.conv-field label{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.09em;display:block;margin-bottom:9px;}
+.conv-field input{width:100%;background:transparent;border:none;outline:none;font-size:19px;font-weight:700;color:var(--text);font-family:'Space Grotesk',sans-serif;}
+.conv-field input::placeholder{color:var(--dim);font-size:16px;}
+.conv-field .cu{font-size:11px;color:var(--muted);margin-top:5px;}
+
+
+/* ── WIDE-SCREEN OVERFLOW FIX ───────────────────────────────── */
+main { max-width: 1380px; }
+.pqh { flex-wrap: wrap; }
+.pq  { max-width: 100%; box-sizing: border-box; }
+
+/* ── VdW EXPLORER ────────────────────────────────────────────── */
+.vdw-search-row { display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap; }
+.vdw-input { flex:1;min-width:180px;background:rgba(8,16,36,.8);border:1px solid rgba(56,189,248,.2);border-radius:10px;padding:11px 16px;color:var(--text);font-size:13.5px;font-family:'Inter',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s; }
+.vdw-input:focus { border-color:rgba(56,189,248,.45);box-shadow:0 0 20px rgba(56,189,248,.09); }
+.vdw-input::placeholder { color:var(--dim); }
+.vdw-add-btn { padding:11px 22px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.28);color:var(--blue);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;white-space:nowrap; }
+.vdw-add-btn:hover { background:rgba(56,189,248,.22);box-shadow:0 0 20px rgba(56,189,248,.2); }
+.vdw-suggestions { display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px; }
+.vdw-sug { background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--muted);border-radius:20px;padding:3px 12px;font-size:11.5px;font-weight:500;cursor:pointer;transition:all .18s; }
+.vdw-sug:hover { background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.25);color:var(--blue); }
+.vdw-chips { display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;min-height:32px; }
+.vdw-chip { display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:default;border:1px solid; }
+.vdw-chip button { background:none;border:none;cursor:pointer;font-size:13px;line-height:1;padding:0;opacity:.6;transition:opacity .15s; }
+.vdw-chip button:hover { opacity:1; }
+.vdw-temp-row { display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px; }
+.vdw-temp-row label { font-size:12px;font-weight:700;color:var(--muted);margin-right:4px; }
+.vdw-tbtn { padding:6px 16px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;font-family:'Inter',sans-serif; }
+.vdw-tbtn.active { background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3);color:var(--purple); }
+.vdw-tbtn:hover:not(.active) { color:var(--text); }
+.vdw-tcustom { width:90px;background:rgba(8,16,36,.8);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 10px;color:var(--text);font-size:12px;font-family:'Inter',sans-serif;outline:none; }
+.vdw-tcustom:focus { border-color:rgba(167,139,250,.35); }
+.vdw-chart-wrap { background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin:10px 0; }
+.vdw-chart-wrap h4 { font-size:13px;font-weight:700;color:var(--blue);margin-bottom:4px; }
+.vdw-chart-wrap .vdw-cd { font-size:11px;color:var(--muted);margin-bottom:16px;line-height:1.55; }
+#vdw-chart { max-height:340px; }
+.vdw-legend { display:flex;gap:14px;flex-wrap:wrap;margin-top:14px; }
+.vdw-leg-item { display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted); }
+.vdw-leg-dot { width:12px;height:12px;border-radius:50%;flex-shrink:0; }
+.vdw-info-row { display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px; }
+.vdw-info-card { background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:12px 14px; }
+.vdw-info-card .vic-name { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px; }
+.vdw-info-card .vic-vals { font-size:12px;color:var(--muted);line-height:1.6; }
+.vdw-err { background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.2);border-radius:10px;padding:12px 16px;font-size:12.5px;color:var(--red);margin-bottom:12px;display:none; }
+.vdw-empty { text-align:center;padding:40px 20px;color:var(--dim);font-size:13px; }
+
+</style>
+</head>
+<body>
+
+<div id="spl"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div id="pbar"><div id="pfill"></div></div>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-mark">
+      <div class="nav-logo-icon">G</div>
+      <h2>Gaseous State</h2>
+    </div>
+    <p>H2 Chemistry · Syllabus 9476</p>
+    <div class="nav-badge"><span class="nav-dot"></span>CJC Revision Guide</div>
+  </div>
+
+  <div class="ns">Overview</div>
+  <a href="#formulas"><span class="ico bl">∑</span> Formula Reference</a>
+  <a href="#kmt"><span class="ico bl">◎</span> Kinetic Molecular Theory</a>
+
+  <div class="ns">Gas Laws</div>
+  <a href="#boyles"><span class="ico rd">B</span> Boyle's Law</a>
+  <a href="#charles"><span class="ico pu">C</span> Charles' Law</a>
+  <a href="#general"><span class="ico am">≡</span> General Gas Law</a>
+  <a href="#avogadro"><span class="ico gr">A</span> Avogadro's Law</a>
+  <a href="#ideal"><span class="ico bl">★</span> Ideal Gas Equation</a>
+
+  <div class="ns">Real Gases</div>
+  <a href="#nonideal"><span class="ico rd">Z</span> Non-ideal Behaviour</a>
+  <a href="#dalton"><span class="ico gr">⊕</span> Dalton's Law</a>
+  <a href="#vdw"><span class="ico pu">Z</span> Z-factor Explorer</a>
+
+
+  <div class="ns">Tools</div>
+  <a href="#flashcards"><span class="ico am">↩</span> Formula Flashcards</a>
+  <a href="#simulator"><span class="ico bl">⊞</span> Gas Law Simulator</a>
+  <a href="#converter"><span class="ico am">⇄</span> Unit Converter</a>
+
+  <div class="ns">Exam Prep</div>
+  <a href="#practice"><span class="ico gr">✓</span> Practice Questions</a>
+  <a href="#mistakes"><span class="ico rd">✕</span> Common Mistakes</a>
+</nav>
+
+<main>
+
+<!-- ── HERO ─────────────────────────────────────────────────── -->
+<div class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hi">
+    <div class="hero-eyebrow"><span class="nav-dot"></span>H2 Chemistry · Complete Reference</div>
+    <h1><span class="w blu">Gaseous</span> <span class="w blu">State</span></h1>
+    <p class="sub">Everything you need — gas laws, KMT, ideal &amp; non-ideal behaviour, Dalton's Law — with worked examples and 12 practice questions. Exam-ready.</p>
+    <div class="hero-tags">
+      <span>Ideal Gas Laws</span><span>KMT</span><span>Non-ideal Behaviour</span>
+      <span>Dalton's Law</span><span>12 Practice Qs</span>
+    </div>
+    <div class="hero-stats">
+      <div class="hs"><div class="num" data-target="9">9</div><div class="lbl">Laws &amp; Equations</div></div>
+      <div class="hs"><div class="num" data-target="10">10</div><div class="lbl">Graphs</div></div>
+      <div class="hs"><div class="num" data-target="12">12</div><div class="lbl">Practice Questions</div></div>
+      <div class="hs"><div class="num" data-target="7">7</div><div class="lbl">Worked Examples</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FORMULA REFERENCE ─────────────────────────────────────── -->
+<section id="formulas">
+  <div class="stitle"><span class="title-text">Quick Formula Reference</span> <span class="stag">All formulae</span></div>
+  <p class="ssub">Everything in one place — the amber text is what you write in the exam.</p>
+  <div class="fgrid">
+    <div class="fcard fi delay1"><div class="law">Boyle's Law</div><div class="formula">p₁V₁ = p₂V₂</div><div class="cond">Constant T, n</div><div class="fnote">p ∝ 1/V &nbsp;|&nbsp; rectangular hyperbola on p–V graph</div></div>
+    <div class="fcard fi delay2"><div class="law">Charles' Law</div><div class="formula">V₁/T₁ = V₂/T₂</div><div class="cond">Constant p, n — T must be in Kelvin</div><div class="fnote">V ∝ T &nbsp;|&nbsp; straight line through origin on V–T(K) graph</div></div>
+    <div class="fcard fi delay3"><div class="law">General Gas Law</div><div class="formula">p₁V₁/T₁ = p₂V₂/T₂</div><div class="cond">Constant n — combines Boyle's + Charles'</div><div class="fnote">Use when p, V AND T all change</div></div>
+    <div class="fcard fi delay1"><div class="law">Avogadro's Law</div><div class="formula">V₁/n₁ = V₂/n₂</div><div class="cond">Constant p, T</div><div class="fnote">Equal volumes → equal moles at same p, T</div></div>
+    <div class="fcard fi delay2" style="border-left-color:var(--red);"><div class="law">Ideal Gas Equation</div><div class="formula">pV = nRT</div><div class="cond">p(Pa) · V(m³) · n(mol) · T(K)</div><div class="fnote">R = 8.31 J K⁻¹ mol⁻¹</div></div>
+    <div class="fcard fi delay3" style="border-left-color:var(--purple);"><div class="law">Molar Mass</div><div class="formula">M<sub>r</sub> = mRT / pV</div><div class="cond">m in grams → Mᵣ in g mol⁻¹</div><div class="fnote">From n = m/Mᵣ into pV = nRT</div></div>
+    <div class="fcard fi delay1" style="border-left-color:var(--purple);"><div class="law">Density</div><div class="formula">ρ = pM<sub>r</sub> / RT</div><div class="cond">ρ (kg m⁻³) when p in Pa, Mᵣ in kg mol⁻¹</div><div class="fnote">Higher p or Mᵣ → higher density; higher T → lower density</div></div>
+    <div class="fcard fi delay2" style="border-left-color:var(--green);"><div class="law">Dalton's Law</div><div class="formula">p<sub>T</sub> = p<sub>A</sub> + p<sub>B</sub> + ...</div><div class="cond">Mixture of ideal gases</div><div class="fnote">Total pressure = sum of partial pressures</div></div>
+    <div class="fcard fi delay3" style="border-left-color:var(--green);"><div class="law">Partial Pressure &amp; Mole Fraction</div><div class="formula">p<sub>A</sub> = χ<sub>A</sub> × p<sub>T</sub></div><div class="cond">χ<sub>A</sub> = n<sub>A</sub> / n<sub>total</sub> &nbsp;|&nbsp; Σχ = 1</div><div class="fnote">Partial pressure ratio = mole ratio</div></div>
+  </div>
+
+  <h3 style="font-size:13.5px;font-weight:700;color:var(--blue);margin-bottom:10px;letter-spacing:.01em;">Units for pV = nRT</h3>
+  <div class="ugrid">
+    <div class="ucard fi"><div class="sym">p</div><div class="un">Pressure</div><div class="uv">Pa (N m⁻²)</div><div class="uz">1 atm = 101 325 Pa<br>1 kPa = 1000 Pa</div></div>
+    <div class="ucard fi"><div class="sym">V</div><div class="un">Volume</div><div class="uv">m³</div><div class="uz">1 dm³ = 10⁻³ m³<br>1 cm³ = 10⁻⁶ m³</div></div>
+    <div class="ucard fi"><div class="sym">n</div><div class="un">Amount</div><div class="uv">mol</div><div class="uz">n = m / Mᵣ</div></div>
+    <div class="ucard fi"><div class="sym">R</div><div class="un">Gas constant</div><div class="uv">8.31 J K⁻¹ mol⁻¹</div><div class="uz">= Pa m³ K⁻¹ mol⁻¹</div></div>
+    <div class="ucard fi"><div class="sym">T</div><div class="un">Temperature</div><div class="uv">K (Kelvin)</div><div class="uz">T(K) = T(°C) + 273</div></div>
+  </div>
+  <div class="co blue fi"><strong>Molar Volumes (memorise these):</strong><br>At STP (0°C, 100 kPa) → <strong>22.7 dm³ mol⁻¹</strong><br>At RTP (20°C, 101 325 Pa) → <strong>24.0 dm³ mol⁻¹</strong></div>
+</section>
+
+
+<!-- ── FORMULA FLASHCARDS ────────────────────────────────────── -->
+<section id="flashcards">
+  <div class="stitle"><span class="title-text">Formula Flashcards</span> <span class="stag">Click to Flip</span></div>
+  <p class="ssub">Active recall — try to recall the formula before flipping. Cover the sidebar for best results.</p>
+  <p class="fc-flip-hint fi">🃏 Click any card to reveal the back</p>
+  <div class="fcgrid">
+
+    <div class="fc fi delay1" onclick="this.classList.toggle('flipped')">
+      <div class="fc-inner">
+        <div class="fc-front"><div class="fl">Boyle's Law</div><div class="ff">p₁V₁ = p₂V₂</div><div class="fh">↩ flip for conditions</div></div>
+        <div class="fc-back"><div class="bt">Conditions & Graph</div><div class="bc">Constant T and n.<br>p ∝ 1/V — rectangular hyperbola on p–V graph. Straight line on p vs 1/V graph.</div><div class="bg">pV = constant at fixed T</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay2" onclick="this.classList.toggle('flipped')">
+      <div class="fc-inner">
+        <div class="fc-front"><div class="fl">Charles' Law</div><div class="ff">V₁/T₁ = V₂/T₂</div><div class="fh">↩ flip for conditions</div></div>
+        <div class="fc-back"><div class="bt">Conditions & Graph</div><div class="bc">Constant p and n. T MUST be in Kelvin. Straight line through origin on V–T(K) graph.</div><div class="bg">V/T = constant at fixed p</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay3" onclick="this.classList.toggle('flipped')">
+      <div class="fc-inner">
+        <div class="fc-front"><div class="fl">General Gas Law</div><div class="ff">p₁V₁/T₁ = p₂V₂/T₂</div><div class="fh">↩ flip for conditions</div></div>
+        <div class="fc-back"><div class="bt">When to use</div><div class="bc">Constant n only. Use when p, V AND T all change simultaneously. T in Kelvin always.</div><div class="bg">Boyle's + Charles' combined</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay1" onclick="this.classList.toggle('flipped')">
+      <div class="fc-inner">
+        <div class="fc-front"><div class="fl">Avogadro's Law</div><div class="ff">V₁/n₁ = V₂/n₂</div><div class="fh">↩ flip for conditions</div></div>
+        <div class="fc-back"><div class="bt">Conditions & Consequence</div><div class="bc">Constant p and T. Equal volumes → equal moles at same T, p for ideal gases.</div><div class="bg">Mole ratios = volume ratios in gas reactions</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay2" onclick="this.classList.toggle('flipped')" style="--c:var(--red)">
+      <div class="fc-inner">
+        <div class="fc-front" style="border-left-color:var(--red)"><div class="fl">Ideal Gas Equation</div><div class="ff">pV = nRT</div><div class="fh">↩ flip for units</div></div>
+        <div class="fc-back" style="border-left-color:var(--red);border-color:rgba(248,113,113,.3)"><div class="bt" style="color:var(--red)">Units Checklist</div><div class="bc">p in Pa · V in m³ · n in mol · T in K<br>R = 8.31 J K⁻¹ mol⁻¹</div><div class="bg">Every other law is a special case of this</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay3" onclick="this.classList.toggle('flipped')" style="--c:var(--purple)">
+      <div class="fc-inner">
+        <div class="fc-front" style="border-left-color:var(--purple)"><div class="fl">Molar Mass from Ideal Gas</div><div class="ff">M<sub>r</sub> = mRT / pV</div><div class="fh">↩ flip for derivation</div></div>
+        <div class="fc-back" style="border-left-color:var(--purple);border-color:rgba(167,139,250,.3)"><div class="bt" style="color:var(--purple)">Derivation</div><div class="bc">Substitute n = m/Mᵣ into pV = nRT.<br>→ pV = (m/Mᵣ)RT → Mᵣ = mRT/pV</div><div class="bg">m in grams → Mᵣ in g mol⁻¹</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay1" onclick="this.classList.toggle('flipped')" style="--c:var(--purple)">
+      <div class="fc-inner">
+        <div class="fc-front" style="border-left-color:var(--purple)"><div class="fl">Density from Ideal Gas</div><div class="ff">ρ = pM<sub>r</sub> / RT</div><div class="fh">↩ flip for trends</div></div>
+        <div class="fc-back" style="border-left-color:var(--purple);border-color:rgba(167,139,250,.3)"><div class="bt" style="color:var(--purple)">Trends</div><div class="bc">ρ ↑ with higher p or higher Mᵣ. ρ ↓ with higher T. From ρ = m/V substituted into pV = nRT.</div><div class="bg">Mᵣ in kg mol⁻¹ → ρ in kg m⁻³</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay2" onclick="this.classList.toggle('flipped')" style="--c:var(--green)">
+      <div class="fc-inner">
+        <div class="fc-front" style="border-left-color:var(--green)"><div class="fl">Dalton's Law</div><div class="ff">p<sub>T</sub> = p<sub>A</sub> + p<sub>B</sub> + ...</div><div class="fh">↩ flip for details</div></div>
+        <div class="fc-back" style="border-left-color:var(--green);border-color:rgba(52,211,153,.3)"><div class="bt" style="color:var(--green)">Key Points</div><div class="bc">Each gas exerts pressure independently. Total = sum of partial pressures. Valid for ideal gases.</div><div class="bg">p<sub>A</sub> = χ<sub>A</sub> × p<sub>T</sub> &nbsp;|&nbsp; Σχ = 1</div></div>
+      </div>
+    </div>
+
+    <div class="fc fi delay3" onclick="this.classList.toggle('flipped')" style="--c:var(--green)">
+      <div class="fc-inner">
+        <div class="fc-front" style="border-left-color:var(--green)"><div class="fl">Mole Fraction</div><div class="ff">χ<sub>A</sub> = n<sub>A</sub> / n<sub>total</sub></div><div class="fh">↩ flip for usage</div></div>
+        <div class="fc-back" style="border-left-color:var(--green);border-color:rgba(52,211,153,.3)"><div class="bt" style="color:var(--green)">Usage</div><div class="bc">Always dimensionless. Sum of all mole fractions = 1. Mole ratio = partial pressure ratio.</div><div class="bg">p<sub>A</sub>/p<sub>T</sub> = n<sub>A</sub>/n<sub>total</sub></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ── KMT ─────────────────────────────────────────────────── -->
+<section id="kmt">
+  <div class="stitle"><span class="title-text">Kinetic Molecular Theory</span> <span class="stag">5 Assumptions</span></div>
+  <p class="ssub">The 3 <strong style="color:var(--blue)">★ KEY</strong> ones are most examined — know the exact phrasing cold.</p>
+  <div class="kmtgrid">
+    <div class="kmtcard key fi delay1"><div class="knum">1</div><div class="starbadge">★ KEY</div><h4>Negligible Volume</h4><p>The volume of gas molecules is negligible compared to the volume of the container.</p></div>
+    <div class="kmtcard key fi delay2"><div class="knum">2</div><div class="starbadge">★ KEY</div><h4>No Intermolecular Forces</h4><p>There are no intermolecular attractive or repulsive forces between gas molecules.</p></div>
+    <div class="kmtcard key fi delay3"><div class="knum">3</div><div class="starbadge">★ KEY</div><h4>Perfectly Elastic Collisions</h4><p>All collisions — between molecules, and between molecules and container walls — are perfectly elastic (no kinetic energy is lost).</p></div>
+    <div class="kmtcard fi delay1"><div class="knum">4</div><h4>Random Motion</h4><p>Molecules move in continuous, random motion in all directions with a range of speeds.</p></div>
+    <div class="kmtcard fi delay2"><div class="knum">5</div><h4>Negligible Collision Duration</h4><p>The duration of collisions is negligible compared to the time between collisions.</p></div>
+  </div>
+  <div class="diagbox fi">
+    <h4>Ideal Gas — Molecular Picture</h4>
+    <div class="diagrow">
+      <div class="diagpanel">
+        <svg viewBox="0 0 180 160" width="180" height="160" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="160" height="140" rx="6" fill="#0a1a2e" stroke="rgba(56,189,248,0.25)" stroke-width="1.5"/>
+          <circle cx="35" cy="40" r="5" fill="#38bdf8"/><circle cx="90" cy="28" r="5" fill="#38bdf8"/>
+          <circle cx="150" cy="55" r="5" fill="#38bdf8"/><circle cx="50" cy="85" r="5" fill="#38bdf8"/>
+          <circle cx="130" cy="100" r="5" fill="#38bdf8"/><circle cx="70" cy="130" r="5" fill="#38bdf8"/>
+          <circle cx="150" cy="140" r="5" fill="#38bdf8"/><circle cx="20" cy="120" r="5" fill="#38bdf8"/>
+          <line x1="35" y1="40" x2="55" y2="55" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" marker-end="url(#a1)"/>
+          <line x1="90" y1="28" x2="110" y2="42" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" marker-end="url(#a1)"/>
+          <line x1="50" y1="85" x2="30" y2="70" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" marker-end="url(#a1)"/>
+          <line x1="130" y1="100" x2="115" y2="85" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" marker-end="url(#a1)"/>
+          <defs><marker id="a1" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="rgba(56,189,248,0.5)"/></marker></defs>
+          <text x="90" y="158" text-anchor="middle" font-size="10" fill="#475569">Large spaces · no forces · random motion</text>
+        </svg>
+        <p><strong style="color:var(--text)">Ideal gas:</strong> point masses, far apart, no attractions</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- KMT particle animation -->
+  <div class="pbox fi">
+    <h4>Live KMT Simulator — see the assumptions in action</h4>
+    <p class="pdesc">Drag the temperature and particle count sliders. Watch speed increase with T — this is the kinetic energy distribution. Higher n in same volume → more wall collisions → higher pressure.</p>
+    <canvas id="kmt-canvas" height="220"></canvas>
+    <div class="psliders">
+      <div class="psl-row">
+        <label>Temperature (K) <span id="kmt-t-val">300</span></label>
+        <input type="range" id="kmt-t" min="50" max="800" value="300">
+      </div>
+      <div class="psl-row">
+        <label>No. of particles <span id="kmt-n-val">30</span></label>
+        <input type="range" id="kmt-n" min="5" max="80" value="30">
+      </div>
+    </div>
+    <div class="pstats">
+      <div class="pstat"><div class="psv" id="ps-t">300</div><div class="psl">Temp (K)</div></div>
+      <div class="pstat"><div class="psv" id="ps-n">30</div><div class="psl">Particles</div></div>
+      <div class="pstat"><div class="psv" id="ps-v">~1.00</div><div class="psl">Avg Speed (rel)</div></div>
+      <div class="pstat"><div class="psv" id="ps-p">~1.00</div><div class="psl">Pressure (rel)</div></div>
+    </div>
+  </div>
+
+  <div class="co amber fi"><strong>Exam phrasing tip:</strong> Write "negligible volume" not "zero volume". Write "no intermolecular forces" not "no forces". For elastic collisions, explicitly say "no kinetic energy is lost" and mention <em>both</em> molecule-molecule and molecule-wall collisions.</div>
+</section>
+
+<!-- ── BOYLE'S LAW ───────────────────────────────────────────── -->
+<section id="boyles">
+  <div class="stitle"><span class="title-text">Boyle's Law</span> <span class="stag">Constant T, n</span></div>
+  <p class="ssub">At constant temperature, pressure of a fixed amount of gas is inversely proportional to its volume.</p>
+  <div class="fgrid" style="grid-template-columns:1fr;max-width:360px;"><div class="fcard fi"><div class="law">Boyle's Law</div><div class="formula">p₁V₁ = p₂V₂</div><div class="cond">p ∝ 1/V &nbsp;|&nbsp; pV = constant</div></div></div>
+  <div class="cgrid">
+    <div class="ccard fi"><h4>Graph 1 — p vs V</h4><p class="cdesc">Rectangular hyperbola. Higher T → outer curve. Each curve is one isotherm at constant T.</p><canvas id="boyle1"></canvas></div>
+    <div class="ccard fi"><h4>Graph 2 — pV vs p</h4><p class="cdesc">Horizontal straight line. pV = constant regardless of p. Direct proof of Boyle's Law.</p><canvas id="boyle2"></canvas></div>
+    <div class="ccard fi"><h4>Graph 3 — p vs 1/V</h4><p class="cdesc">Straight line through origin. p = k × (1/V). Gradient = k = nRT (larger at higher T).</p><canvas id="boyle3"></canvas></div>
+  </div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 1</div><div class="weq">At 25°C, 2.00 dm³ of gas at 200 kPa is compressed at constant temperature until the pressure is 500 kPa. Find the new volume.</div><div class="wes">Boyle's Law (constant T): <span class="wef">p₁V₁ = p₂V₂</span></div><div class="wes"><span class="wef">200 × 2.00 = 500 × V₂ → V₂ = 400/500 = 0.800 dm³</span></div><div class="wea">∴ New volume = 0.800 dm³</div></div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 2</div><div class="weq">A gas occupies 3.00 L at 1.20 × 10⁵ Pa. What pressure reduces its volume to 0.800 L at the same temperature?</div><div class="wes"><span class="wef">p₂ = p₁V₁/V₂ = (1.20 × 10⁵ × 3.00) / 0.800 = 4.50 × 10⁵ Pa</span></div><div class="wea">∴ Required pressure = 4.50 × 10⁵ Pa</div></div>
+</section>
+
+<!-- ── CHARLES' LAW ──────────────────────────────────────────── -->
+<section id="charles">
+  <div class="stitle"><span class="title-text">Charles' Law</span> <span class="stag">Constant p, n</span></div>
+  <p class="ssub">At constant pressure, volume of a fixed amount of gas is directly proportional to its absolute temperature.</p>
+  <div class="fgrid" style="grid-template-columns:1fr;max-width:360px;"><div class="fcard fi"><div class="law">Charles' Law</div><div class="formula">V₁/T₁ = V₂/T₂</div><div class="cond">V ∝ T (Kelvin only!) &nbsp;|&nbsp; V/T = constant</div></div></div>
+  <div class="cgrid">
+    <div class="ccard fi"><h4>Graph 1 — V vs T (Kelvin)</h4><p class="cdesc">Straight line through the origin (0 K, 0 dm³). V/T = constant.</p><canvas id="charles1"></canvas></div>
+    <div class="ccard fi"><h4>Graph 2 — V vs T (Celsius)</h4><p class="cdesc">Straight line — extrapolates to x-intercept at −273°C (absolute zero), not at origin.</p><canvas id="charles2"></canvas></div>
+  </div>
+  <div class="co blue fi"><strong>Absolute Zero:</strong> Extrapolating the V–T(°C) graph to V = 0 gives −273°C = 0 K. In reality gases liquefy first, but the extrapolation defines the Kelvin scale.</div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example</div><div class="weq">A gas occupies 4.00 dm³ at 27°C. What volume at 127°C at the same pressure?</div><div class="wes">T₁ = 300 K, T₂ = 400 K</div><div class="wes"><span class="wef">V₂ = V₁ × T₂/T₁ = 4.00 × (400/300) = 5.33 dm³</span></div><div class="wea">∴ New volume = 5.33 dm³</div></div>
+</section>
+
+<!-- ── GENERAL GAS LAW ───────────────────────────────────────── -->
+<section id="general">
+  <div class="stitle"><span class="title-text">General Gas Law</span> <span class="stag">Constant n</span></div>
+  <p class="ssub">Combines Boyle's + Charles'. Use when p, V and T all change at once.</p>
+  <div class="fgrid" style="grid-template-columns:1fr;max-width:400px;"><div class="fcard fi"><div class="law">General Gas Law</div><div class="formula">p₁V₁/T₁ = p₂V₂/T₂</div><div class="cond">Constant n — T in Kelvin</div></div></div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example — Air Bubble Rising</div><div class="weq">An air bubble (5.00 cm³) forms at 3.00 atm, 15°C at the bottom of a lake. Find its volume at the surface (1.00 atm, 25°C).</div><div class="wes">T₁ = 288 K, T₂ = 298 K</div><div class="wes"><span class="wef">V₂ = p₁V₁T₂ / (p₂T₁) = (3.00 × 5.00 × 298) / (1.00 × 288) = 15.5 cm³</span></div><div class="wea">∴ Volume at surface = 15.5 cm³</div></div>
+  <div class="co amber fi"><strong>Tip:</strong> Only use the general gas law when all three variables (p, V, T) change. If only two change, the simpler Boyle's or Charles' form is cleaner.</div>
+</section>
+
+<!-- ── AVOGADRO'S LAW ────────────────────────────────────────── -->
+<section id="avogadro">
+  <div class="stitle"><span class="title-text">Avogadro's Law</span> <span class="stag">Constant p, T</span></div>
+  <p class="ssub">At constant T and p, equal volumes of all ideal gases contain the same number of moles.</p>
+  <div class="fgrid" style="grid-template-columns:1fr;max-width:360px;"><div class="fcard fi"><div class="law">Avogadro's Law</div><div class="formula">V ∝ n</div><div class="cond">V₁/n₁ = V₂/n₂ &nbsp;|&nbsp; Constant p, T</div><div class="fnote">Links volume directly to moles</div></div></div>
+  <div class="co blue fi"><strong>Consequence — Molar Volumes:</strong><br>Since all ideal gases behave identically at the same T and p, 1 mol of any ideal gas has the same volume:<br><br>• <strong>STP (0°C, 100 kPa):</strong> 22.7 dm³ mol⁻¹<br>• <strong>RTP (20°C, 101 325 Pa):</strong> 24.0 dm³ mol⁻¹</div>
+  <div class="co green fi"><strong>Stoichiometry shortcut:</strong> For gas reactions at constant T and p, mole ratios = volume ratios. N₂ + 3H₂ → 2NH₃ means 1 vol N₂ + 3 vol H₂ → 2 vol NH₃.</div>
+</section>
+
+
+<!-- ── GAS LAW SIMULATOR ────────────────────────────────────── -->
+<section id="simulator">
+  <div class="stitle"><span class="title-text">Gas Law Simulator</span> <span class="stag">Interactive</span></div>
+  <p class="ssub">Drag the sliders and watch the unknown variable update in real time. Builds intuition fast.</p>
+
+  <div class="sim-tabs">
+    <button class="sim-tab active" onclick="simSwitch(this,'boyle')">Boyle's Law</button>
+    <button class="sim-tab" onclick="simSwitch(this,'charles')">Charles' Law</button>
+    <button class="sim-tab" onclick="simSwitch(this,'gaylussac')">Gay-Lussac's Law</button>
+    <button class="sim-tab" onclick="simSwitch(this,'combined')">Combined</button>
+  </div>
+
+  <!-- BOYLE'S -->
+  <div class="sim-body active" id="sim-boyle">
+    <div class="sim-sliders">
+      <div class="sim-row"><label>p₁ — Initial Pressure <span class="sv" id="b-p1-v">100 kPa</span></label><input type="range" id="b-p1" min="50" max="600" value="100" oninput="simBoyle()"></div>
+      <div class="sim-row"><label>V₁ — Initial Volume <span class="sv" id="b-v1-v">4.0 dm³</span></label><input type="range" id="b-v1" min="1" max="20" value="4" step="0.5" oninput="simBoyle()"></div>
+      <div class="sim-row"><label>p₂ — Final Pressure <span class="sv" id="b-p2-v">200 kPa</span></label><input type="range" id="b-p2" min="50" max="600" value="200" oninput="simBoyle()"></div>
+      <canvas id="sim-canvas-boyle" style="border-radius:8px;background:rgba(2,8,18,.8);border:1px solid rgba(56,189,248,.1);display:block;width:100%;height:130px;margin-top:6px;"></canvas>
+    </div>
+    <div class="sim-result">
+      <div class="sim-rrow"><span class="rl">p₁</span><span class="rv" id="br-p1">100 kPa</span></div>
+      <div class="sim-rrow"><span class="rl">V₁</span><span class="rv" id="br-v1">4.0 dm³</span></div>
+      <div class="sim-rrow"><span class="rl">p₂</span><span class="rv" id="br-p2">200 kPa</span></div>
+      <div class="sim-rrow hi"><span class="rl">✦ V₂ (solved)</span><span class="rv" id="br-v2">2.00 dm³</span></div>
+      <p class="sim-eq">p₁V₁ = p₂V₂ → V₂ = p₁V₁/p₂</p>
+    </div>
+  </div>
+
+  <!-- CHARLES' -->
+  <div class="sim-body" id="sim-charles">
+    <div class="sim-sliders">
+      <div class="sim-row"><label>V₁ — Initial Volume <span class="sv" id="c-v1-v">2.0 dm³</span></label><input type="range" id="c-v1" min="0.5" max="10" value="2" step="0.5" oninput="simCharles()"></div>
+      <div class="sim-row"><label>T₁ — Initial Temp <span class="sv" id="c-t1-v">273 K</span></label><input type="range" id="c-t1" min="100" max="600" value="273" oninput="simCharles()"></div>
+      <div class="sim-row"><label>T₂ — Final Temp <span class="sv" id="c-t2-v">546 K</span></label><input type="range" id="c-t2" min="100" max="600" value="546" oninput="simCharles()"></div>
+      <canvas id="sim-canvas-charles" style="border-radius:8px;background:rgba(2,8,18,.8);border:1px solid rgba(167,139,250,.1);display:block;width:100%;height:130px;margin-top:6px;"></canvas>
+    </div>
+    <div class="sim-result">
+      <div class="sim-rrow"><span class="rl">V₁</span><span class="rv" id="cr-v1">2.0 dm³</span></div>
+      <div class="sim-rrow"><span class="rl">T₁</span><span class="rv" id="cr-t1">273 K</span></div>
+      <div class="sim-rrow"><span class="rl">T₂</span><span class="rv" id="cr-t2">546 K</span></div>
+      <div class="sim-rrow hi"><span class="rl">✦ V₂ (solved)</span><span class="rv" id="cr-v2">4.00 dm³</span></div>
+      <p class="sim-eq">V₁/T₁ = V₂/T₂ → V₂ = V₁×T₂/T₁</p>
+    </div>
+  </div>
+
+  <!-- GAY-LUSSAC'S -->
+  <div class="sim-body" id="sim-gaylussac">
+    <div class="sim-sliders">
+      <div class="sim-row"><label>p₁ — Initial Pressure <span class="sv" id="g-p1-v">100 kPa</span></label><input type="range" id="g-p1" min="50" max="500" value="100" oninput="simGL()"></div>
+      <div class="sim-row"><label>T₁ — Initial Temp <span class="sv" id="g-t1-v">300 K</span></label><input type="range" id="g-t1" min="100" max="600" value="300" oninput="simGL()"></div>
+      <div class="sim-row"><label>T₂ — Final Temp <span class="sv" id="g-t2-v">600 K</span></label><input type="range" id="g-t2" min="100" max="600" value="600" oninput="simGL()"></div>
+      <canvas id="sim-canvas-gl" style="border-radius:8px;background:rgba(2,8,18,.8);border:1px solid rgba(52,211,153,.1);display:block;width:100%;height:130px;margin-top:6px;"></canvas>
+    </div>
+    <div class="sim-result">
+      <div class="sim-rrow"><span class="rl">p₁</span><span class="rv" id="gr-p1">100 kPa</span></div>
+      <div class="sim-rrow"><span class="rl">T₁</span><span class="rv" id="gr-t1">300 K</span></div>
+      <div class="sim-rrow"><span class="rl">T₂</span><span class="rv" id="gr-t2">600 K</span></div>
+      <div class="sim-rrow hi"><span class="rl">✦ p₂ (solved)</span><span class="rv" id="gr-p2">200.0 kPa</span></div>
+      <p class="sim-eq">p₁/T₁ = p₂/T₂ → p₂ = p₁×T₂/T₁ &nbsp;(constant V, n)</p>
+    </div>
+  </div>
+
+  <!-- COMBINED -->
+  <div class="sim-body" id="sim-combined">
+    <div class="sim-sliders">
+      <div class="sim-row"><label>p₁ <span class="sv" id="co-p1-v">100 kPa</span></label><input type="range" id="co-p1" min="50" max="500" value="100" oninput="simCombined()"></div>
+      <div class="sim-row"><label>V₁ <span class="sv" id="co-v1-v">4.0 dm³</span></label><input type="range" id="co-v1" min="0.5" max="20" value="4" step="0.5" oninput="simCombined()"></div>
+      <div class="sim-row"><label>T₁ <span class="sv" id="co-t1-v">300 K</span></label><input type="range" id="co-t1" min="100" max="700" value="300" oninput="simCombined()"></div>
+      <div class="sim-row"><label>p₂ <span class="sv" id="co-p2-v">200 kPa</span></label><input type="range" id="co-p2" min="50" max="500" value="200" oninput="simCombined()"></div>
+      <div class="sim-row"><label>T₂ <span class="sv" id="co-t2-v">600 K</span></label><input type="range" id="co-t2" min="100" max="700" value="600" oninput="simCombined()"></div>
+    </div>
+    <div class="sim-result">
+      <div class="sim-rrow"><span class="rl">p₁V₁/T₁</span><span class="rv" id="cor-lhs">1.333</span></div>
+      <div class="sim-rrow"><span class="rl">p₂V₂/T₂</span><span class="rv" id="cor-rhs" style="color:var(--muted)">calculating…</span></div>
+      <div class="sim-rrow hi"><span class="rl">✦ V₂ (solved)</span><span class="rv" id="cor-v2">4.00 dm³</span></div>
+      <p class="sim-eq">p₁V₁/T₁ = p₂V₂/T₂ → V₂ = p₁V₁T₂/(p₂T₁)</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── IDEAL GAS EQUATION ────────────────────────────────────── -->
+<section id="ideal">
+  <div class="stitle"><span class="title-text">Ideal Gas Equation</span> <span class="stag">Master equation</span></div>
+  <p class="ssub">Derive everything else from this. Every other gas law is a special case of pV = nRT.</p>
+  <div class="fgrid">
+    <div class="fcard fi delay1" style="border-left-color:var(--red);"><div class="law">Ideal Gas Equation</div><div class="formula">pV = nRT</div><div class="cond">p(Pa) · V(m³) · n(mol) · T(K)</div></div>
+    <div class="fcard fi delay2" style="border-left-color:var(--purple);"><div class="law">Molar Mass</div><div class="formula">M<sub>r</sub> = mRT / pV</div><div class="cond">m in grams</div><div class="fnote">Substitute n = m/Mᵣ into pV = nRT</div></div>
+    <div class="fcard fi delay3" style="border-left-color:var(--purple);"><div class="law">Density</div><div class="formula">ρ = pM<sub>r</sub> / RT</div><div class="cond">ρ (kg m⁻³), Mᵣ in kg mol⁻¹</div><div class="fnote">From ρ = m/V and pV = nRT</div></div>
+  </div>
+  <div class="cgrid">
+    <div class="ccard fi"><h4>pV vs T</h4><p class="cdesc">Straight line through origin. Gradient = nR. Steeper = more moles.</p><canvas id="ideal1"></canvas></div>
+    <div class="ccard fi"><h4>p vs T (K) — Gay-Lussac</h4><p class="cdesc">Straight line through origin at constant V. p ∝ T.</p><canvas id="ideal2"></canvas></div>
+    <div class="ccard fi"><h4>V vs 1/p</h4><p class="cdesc">Straight line through origin at constant T. Gradient = nRT.</p><canvas id="ideal3"></canvas></div>
+    <div class="ccard fi"><h4>pV/T vs p — Ideal</h4><p class="cdesc">Horizontal line at nR. Any deviation from flat = non-ideal behaviour.</p><canvas id="ideal4"></canvas></div>
+  </div>
+  <div class="co red fi"><strong>⚠ Unit checklist before every calculation:</strong> p → Pa (×1000 if kPa) &nbsp;|&nbsp; V → m³ (×10⁻³ if dm³, ×10⁻⁶ if cm³) &nbsp;|&nbsp; T → K (+273 to °C)</div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 1 — Find Mᵣ</div><div class="weq">2.38 g of an unknown gas occupies 820 cm³ at 200 kPa and 27°C. Identify the gas.</div><div class="wes">p = 200 000 Pa; V = 820 × 10⁻⁶ m³; T = 300 K</div><div class="wes"><span class="wef">n = pV/RT = (200 000 × 820 × 10⁻⁶) / (8.31 × 300) = 164/2493 = 0.0658 mol</span></div><div class="wes"><span class="wef">Mᵣ = m/n = 2.38/0.0659 = 36.1 g mol⁻¹</span></div><div class="wea">∴ Mᵣ ≈ 36 → HCl (Mᵣ = 36.5)</div></div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 2 — Find Density</div><div class="weq">Calculate the density of CO₂(g) at STP (0°C, 101 325 Pa). [Ar: C=12, O=16]</div><div class="wes">Mᵣ(CO₂) = 44 → 0.044 kg mol⁻¹; T = 273 K</div><div class="wes"><span class="wef">ρ = pMᵣ/RT = (101 325 × 0.044) / (8.31 × 273) = 4458.3 / 2268.6 = 1.97 kg m⁻³</span></div><div class="wea">∴ Density of CO₂ = 1.97 kg m⁻³ = 1.97 g dm⁻³</div></div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 3 — Gas Mixture Total Pressure</div><div class="weq">0.100 mol N₂ and 0.300 mol H₂ in a 5.00 dm³ container at 400°C. Find total pressure.</div><div class="wes">n = 0.400 mol; T = 673 K; V = 5.00 × 10⁻³ m³</div><div class="wes"><span class="wef">p = nRT/V = (0.400 × 8.31 × 673) / (5.00 × 10⁻³) = 2237/0.00500 = 4.47 × 10⁵ Pa</span></div><div class="wea">∴ Total pressure = 4.47 × 10⁵ Pa = 447 kPa</div></div>
+</section>
+
+<!-- ── NON-IDEAL BEHAVIOUR ───────────────────────────────────── -->
+<section id="nonideal">
+  <div class="stitle"><span class="title-text">Non-ideal Behaviour</span> <span class="stag">Real gases</span></div>
+  <p class="ssub">Real gases deviate when KMT assumptions break down — at high pressure or low temperature.</p>
+  <table class="tbl fi">
+    <tr><th>Condition</th><th>Which KMT Assumption Fails</th><th>Z = pV/nRT</th><th>Explanation</th></tr>
+    <tr><td><strong style="color:var(--red)">High pressure</strong></td><td>Molecular volume is NOT negligible — molecules pack closely</td><td style="color:var(--red);font-weight:700">Z &gt; 1</td><td>Actual volume &gt; ideal prediction. Gas harder to compress than ideal.</td></tr>
+    <tr><td><strong style="color:var(--blue)">Low temperature</strong></td><td>IMF are NOT negligible — slow molecules, attractions dominate</td><td style="color:var(--blue);font-weight:700">Z &lt; 1</td><td>Actual volume &lt; ideal prediction. IMF pulls molecules together. Gas easier to compress than ideal.</td></tr>
+  </table>
+  <div class="ccard fi" style="max-width:640px;margin:20px 0;">
+    <h4>Z (pV/nRT) vs Pressure — Real vs Ideal Gas</h4>
+    <p class="cdesc">Ideal gas = flat at Z=1. Real gases dip below (IMF) then rise above (molecular volume). H₂ rises immediately — negligible IMF.</p>
+    <canvas id="nonideal" style="max-height:280px;"></canvas>
+  </div>
+  <div class="diagbox fi">
+    <h4>Why Real Gases Deviate — Molecular View</h4>
+    <div class="diagrow">
+      <div class="diagpanel">
+        <svg viewBox="0 0 180 150" width="180" height="150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="5" width="170" height="130" rx="6" fill="#0a1e14" stroke="rgba(52,211,153,0.25)" stroke-width="1.5"/><text x="90" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#34d399">Ideal Gas</text><circle cx="35" cy="50" r="5" fill="#34d399"/><circle cx="90" cy="35" r="5" fill="#34d399"/><circle cx="145" cy="60" r="5" fill="#34d399"/><circle cx="55" cy="95" r="5" fill="#34d399"/><circle cx="120" cy="105" r="5" fill="#34d399"/><circle cx="30" cy="120" r="5" fill="#34d399"/><circle cx="155" cy="125" r="5" fill="#34d399"/><text x="90" y="148" text-anchor="middle" font-size="9" fill="#475569">Point masses · no forces</text></svg>
+        <p>Negligible size, no IMF — both assumptions valid</p>
+      </div>
+      <div class="diagpanel">
+        <svg viewBox="0 0 180 150" width="180" height="150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="5" width="170" height="130" rx="6" fill="#1a0e0e" stroke="rgba(248,113,113,0.25)" stroke-width="1.5"/><text x="90" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#f87171">High Pressure</text><circle cx="35" cy="55" r="11" fill="#f87171" opacity="0.75"/><circle cx="80" cy="45" r="11" fill="#f87171" opacity="0.75"/><circle cx="130" cy="58" r="11" fill="#f87171" opacity="0.75"/><circle cx="55" cy="100" r="11" fill="#f87171" opacity="0.75"/><circle cx="110" cy="105" r="11" fill="#f87171" opacity="0.75"/><circle cx="155" cy="90" r="11" fill="#f87171" opacity="0.75"/><text x="90" y="148" text-anchor="middle" font-size="9" fill="#475569">Volume not negligible → Z &gt; 1</text></svg>
+        <p>At high p: molecule size matters. Actual volume &gt; ideal.</p>
+      </div>
+      <div class="diagpanel">
+        <svg viewBox="0 0 180 150" width="180" height="150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="5" width="170" height="130" rx="6" fill="#13102a" stroke="rgba(167,139,250,0.25)" stroke-width="1.5"/><text x="90" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#a78bfa">Low Temperature</text><circle cx="45" cy="55" r="7" fill="#a78bfa" opacity="0.8"/><circle cx="100" cy="60" r="7" fill="#a78bfa" opacity="0.8"/><circle cx="145" cy="55" r="7" fill="#a78bfa" opacity="0.8"/><circle cx="70" cy="105" r="7" fill="#a78bfa" opacity="0.8"/><circle cx="120" cy="100" r="7" fill="#a78bfa" opacity="0.8"/><line x1="52" y1="55" x2="93" y2="59" stroke="rgba(167,139,250,0.5)" stroke-width="1.5" stroke-dasharray="3,2"/><line x1="107" y1="60" x2="138" y2="56" stroke="rgba(167,139,248,0.5)" stroke-width="1.5" stroke-dasharray="3,2"/><line x1="77" y1="99" x2="113" y2="101" stroke="rgba(167,139,250,0.5)" stroke-width="1.5" stroke-dasharray="3,2"/><text x="90" y="148" text-anchor="middle" font-size="9" fill="#475569">IMF not negligible → Z &lt; 1</text></svg>
+        <p>At low T: slow molecules — IMF pulls them together. Actual volume &lt; ideal.</p>
+      </div>
+    </div>
+  </div>
+  <table class="tbl fi" style="margin-top:16px;">
+    <tr><th>More deviation if...</th><th>Example</th><th>Why</th></tr>
+    <tr><td>Stronger IMF (polar / H-bonding)</td><td>NH₃, H₂O vapour</td><td>Larger Z &lt; 1 dip at moderate pressures</td></tr>
+    <tr><td>Higher molar mass</td><td>CO₂ vs He</td><td>More electrons → stronger London dispersion forces</td></tr>
+    <tr><td>High p or low T conditions</td><td>Any gas at extremes</td><td>KMT assumptions break down more severely</td></tr>
+  </table>
+  <div class="co purple fi"><strong>Classic exam: CH₄ vs NH₃</strong> — NH₃ deviates more because it has hydrogen bonding (N–H···N), much stronger than the London forces in CH₄. Both show Z &lt; 1 at moderate p, rising above 1 at very high p.</div>
+  <div class="co blue fi"><strong>H₂ and He are special:</strong> Negligible IMF and tiny size. The volume effect dominates from the start — their Z rises immediately above 1 with increasing pressure. They never dip below the ideal line.</div>
+</section>
+
+
+<!-- ── VdW Z-FACTOR EXPLORER ────────────────────────────────── -->
+<section id="vdw">
+  <div class="stitle fi"><span class="title-text">Z-factor Explorer</span> <span class="stag">van der Waals</span></div>
+  <p class="ssub fi">Type any gas compound — the van der Waals equation is solved numerically to plot Z = pV/nRT vs pressure. Compare up to 5 compounds at multiple temperatures. No external data — pure physics.</p>
+
+  <div class="co purple fi" style="margin-bottom:22px;">
+    <strong>How it works:</strong> The van der Waals equation (p + a/Vm²)(Vm − b) = RT is solved numerically at each pressure using Newton's method to find the molar volume Vm, then Z = pVm/RT is plotted. Constants a and b are stored for 26 common gases.
+  </div>
+
+  <!-- Search row -->
+  <div class="fi">
+    <div class="vdw-search-row">
+      <input class="vdw-input" id="vdw-inp" placeholder="Type formula or name: CO2, ammonia, H2…" autocomplete="off" oninput="vdwOnInput()" onkeydown="if(event.key==='Enter')vdwAdd()">
+      <button class="vdw-add-btn" onclick="vdwAdd()">Add to Graph</button>
+    </div>
+    <div id="vdw-err" class="vdw-err"></div>
+    <div class="vdw-suggestions">
+      <span style="font-size:11px;color:var(--dim);padding-top:3px;">Quick add:</span>
+      <span class="vdw-sug" onclick="vdwAddKey('N2')">N₂</span>
+      <span class="vdw-sug" onclick="vdwAddKey('NH3')">NH₃</span>
+      <span class="vdw-sug" onclick="vdwAddKey('CO2')">CO₂</span>
+      <span class="vdw-sug" onclick="vdwAddKey('H2')">H₂</span>
+      <span class="vdw-sug" onclick="vdwAddKey('He')">He</span>
+      <span class="vdw-sug" onclick="vdwAddKey('H2O')">H₂O</span>
+      <span class="vdw-sug" onclick="vdwAddKey('CH4')">CH₄</span>
+      <span class="vdw-sug" onclick="vdwAddKey('Xe')">Xe</span>
+    </div>
+
+    <!-- Selected chips -->
+    <div class="vdw-chips" id="vdw-chips">
+      <span style="font-size:11.5px;color:var(--dim);padding-top:6px;">No compounds added yet — use the quick add buttons above.</span>
+    </div>
+
+    <!-- Temperature selector -->
+    <div class="vdw-temp-row">
+      <label>Temperature:</label>
+      <button class="vdw-tbtn" onclick="vdwSetT(200,this)">200 K</button>
+      <button class="vdw-tbtn active" onclick="vdwSetT(298,this)">298 K</button>
+      <button class="vdw-tbtn" onclick="vdwSetT(400,this)">400 K</button>
+      <button class="vdw-tbtn" onclick="vdwSetT(600,this)">600 K</button>
+      <button class="vdw-tbtn" onclick="vdwSetT(1000,this)">1000 K</button>
+      <input class="vdw-tcustom" id="vdw-tcustom" type="number" placeholder="Custom K" min="50" max="2000" onchange="vdwSetT(+this.value,null)">
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="vdw-chart-wrap fi">
+    <h4>Z = pV<sub>m</sub>/RT vs Pressure</h4>
+    <p class="vdw-cd">Z = 1 → ideal behaviour. Z &lt; 1 → IMF dominant (attractive forces). Z &gt; 1 → molecular volume dominant (repulsive forces). The dashed blue line is the ideal gas reference.</p>
+    <canvas id="vdw-chart"></canvas>
+    <div class="vdw-empty" id="vdw-empty">Add a compound above to generate its Z-factor curve.</div>
+    <div class="vdw-legend" id="vdw-legend"></div>
+  </div>
+
+  <!-- Compound info cards -->
+  <div class="vdw-info-row fi" id="vdw-info-row"></div>
+
+  <div class="co amber fi" style="margin-top:16px;">
+    <strong>Exam link:</strong> When Z &lt; 1, IMF (assumption 2 of KMT) is the dominant deviation. When Z &gt; 1, molecular volume (assumption 1) dominates. At low pressure and high temperature both corrections become negligible and Z → 1 for all gases.
+  </div>
+</section>
+
+
+<!-- ── DALTON'S LAW ──────────────────────────────────────────── -->
+<section id="dalton">
+  <div class="stitle"><span class="title-text">Dalton's Law</span> <span class="stag">Gas mixtures</span></div>
+  <p class="ssub">Total pressure of a gas mixture = sum of partial pressures of each component gas.</p>
+  <div class="fgrid">
+    <div class="fcard fi delay1" style="border-left-color:var(--green);"><div class="law">Dalton's Law</div><div class="formula">p<sub>T</sub> = p<sub>A</sub> + p<sub>B</sub> + ...</div><div class="cond">Each gas behaves independently</div></div>
+    <div class="fcard fi delay2" style="border-left-color:var(--green);"><div class="law">Partial Pressure</div><div class="formula">p<sub>A</sub> = χ<sub>A</sub> × p<sub>T</sub></div><div class="cond">χ<sub>A</sub> = mole fraction of A</div></div>
+    <div class="fcard fi delay3" style="border-left-color:var(--green);"><div class="law">Mole Fraction</div><div class="formula">χ<sub>A</sub> = n<sub>A</sub> / n<sub>total</sub></div><div class="cond">Always: Σχ = 1</div></div>
+  </div>
+  <div class="co green fi"><strong>Key facts:</strong> Each gas exerts the pressure it would exert alone in the same container. Mole fractions always sum to 1. Partial pressure ratio = mole ratio.</div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 1 — Mole Fractions</div><div class="weq">A container holds 3.00 mol N₂ and 1.00 mol O₂ at total pressure 200 kPa. Find partial pressures.</div><div class="wes">n<sub>total</sub> = 4.00 mol</div><div class="wes"><span class="wef">χ(N₂)=3.00/4.00=0.750 → p(N₂)=0.750×200=150 kPa</span></div><div class="wes"><span class="wef">χ(O₂)=1.00/4.00=0.250 → p(O₂)=0.250×200=50.0 kPa</span></div><div class="wea">∴ p(N₂)=150 kPa, p(O₂)=50.0 kPa &nbsp;|&nbsp; Check: 150+50=200 ✓</div></div>
+  <div class="we fi"><div class="wetitle">✏ Worked Example 2 — Connected Cylinders</div><div class="weq">Cylinder A: 2.00 L at 300 kPa. Cylinder B: 3.00 L at 100 kPa. Connected at constant T. Find final pressure.</div><div class="wes">At constant T: n ∝ pV, so total moles ∝ sum of pV products.</div><div class="wes"><span class="wef">n<sub>total</sub> ∝ (300×2.00)+(100×3.00) = 600+300 = 900</span></div><div class="wes"><span class="wef">p<sub>f</sub> = 900 / (2.00+3.00) = 900/5.00 = 180 kPa</span></div><div class="wea">∴ Final pressure = 180 kPa</div></div>
+</section>
+
+
+<!-- ── UNIT CONVERTER ──────────────────────────────────────── -->
+<section id="converter">
+  <div class="stitle"><span class="title-text">Unit Converter</span> <span class="stag">p · V · T</span></div>
+  <p class="ssub">Type into any field — the rest update instantly. The units you must use in pV = nRT are highlighted.</p>
+
+  <div class="conv-tabs">
+    <button class="conv-tab active" onclick="convSwitch(this,'pressure')">Pressure</button>
+    <button class="conv-tab" onclick="convSwitch(this,'volume')">Volume</button>
+    <button class="conv-tab" onclick="convSwitch(this,'temperature')">Temperature</button>
+  </div>
+
+  <!-- PRESSURE -->
+  <div class="conv-panel active" id="conv-pressure">
+    <div class="conv-field" style="border-left:3px solid var(--green)">
+      <label>Pa — Pascals ★</label>
+      <input type="number" id="p-pa" placeholder="e.g. 101325" oninput="convP('pa')">
+      <div class="cu">Use in pV = nRT</div>
+    </div>
+    <div class="conv-field">
+      <label>kPa — kilopascals</label>
+      <input type="number" id="p-kpa" placeholder="e.g. 101.3" oninput="convP('kpa')">
+      <div class="cu">1 kPa = 1000 Pa</div>
+    </div>
+    <div class="conv-field">
+      <label>atm — atmospheres</label>
+      <input type="number" id="p-atm" placeholder="e.g. 1.000" oninput="convP('atm')">
+      <div class="cu">1 atm = 101 325 Pa</div>
+    </div>
+    <div class="conv-field">
+      <label>bar</label>
+      <input type="number" id="p-bar" placeholder="e.g. 1.013" oninput="convP('bar')">
+      <div class="cu">1 bar = 100 000 Pa</div>
+    </div>
+    <div class="conv-field">
+      <label>mmHg / Torr</label>
+      <input type="number" id="p-mmhg" placeholder="e.g. 760" oninput="convP('mmhg')">
+      <div class="cu">1 atm = 760 mmHg</div>
+    </div>
+  </div>
+
+  <!-- VOLUME -->
+  <div class="conv-panel" id="conv-volume">
+    <div class="conv-field" style="border-left:3px solid var(--green)">
+      <label>m³ — cubic metres ★</label>
+      <input type="number" id="v-m3" placeholder="e.g. 0.001" oninput="convV('m3')">
+      <div class="cu">Use in pV = nRT</div>
+    </div>
+    <div class="conv-field">
+      <label>dm³ — decilitres (L)</label>
+      <input type="number" id="v-dm3" placeholder="e.g. 1.0" oninput="convV('dm3')">
+      <div class="cu">1 dm³ = 10⁻³ m³</div>
+    </div>
+    <div class="conv-field">
+      <label>cm³ — cubic centimetres</label>
+      <input type="number" id="v-cm3" placeholder="e.g. 1000" oninput="convV('cm3')">
+      <div class="cu">1 cm³ = 10⁻⁶ m³</div>
+    </div>
+    <div class="conv-field">
+      <label>mL — millilitres</label>
+      <input type="number" id="v-ml" placeholder="e.g. 1000" oninput="convV('ml')">
+      <div class="cu">1 mL = 1 cm³ = 10⁻⁶ m³</div>
+    </div>
+    <div class="conv-field">
+      <label>L — litres</label>
+      <input type="number" id="v-l" placeholder="e.g. 1.0" oninput="convV('l')">
+      <div class="cu">1 L = 1 dm³ = 10⁻³ m³</div>
+    </div>
+  </div>
+
+  <!-- TEMPERATURE -->
+  <div class="conv-panel" id="conv-temperature">
+    <div class="conv-field" style="border-left:3px solid var(--green)">
+      <label>K — Kelvin ★</label>
+      <input type="number" id="t-k" placeholder="e.g. 298" oninput="convT('k')">
+      <div class="cu">Use in pV = nRT</div>
+    </div>
+    <div class="conv-field">
+      <label>°C — Celsius</label>
+      <input type="number" id="t-c" placeholder="e.g. 25" oninput="convT('c')">
+      <div class="cu">T(K) = T(°C) + 273</div>
+    </div>
+    <div class="conv-field">
+      <label>°F — Fahrenheit</label>
+      <input type="number" id="t-f" placeholder="e.g. 77" oninput="convT('f')">
+      <div class="cu">T(°C) = (T(°F) − 32) × 5/9</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── PRACTICE QUESTIONS ────────────────────────────────────── -->
+<section id="practice">
+  <div class="stitle"><span class="title-text">Practice Questions</span> <span class="stag">12 Questions</span></div>
+  <p class="ssub">Click <strong style="color:var(--green)">Show Answer</strong> to reveal full working. Level 3 questions are multi-step.</p>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q1 <span class="lvl l1">L1 · Theory</span></div><div class="pqq">State three assumptions of the Kinetic Molecular Theory used to derive the ideal gas equation.</div><div class="pqsub">Definitions — phrasing matters</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>Any three of the following:</p><p>1. The volume of gas molecules is negligible compared to the volume of the container.</p><p>2. There are no intermolecular attractive or repulsive forces between gas molecules.</p><p>3. All collisions — between molecules, and between molecules and container walls — are perfectly elastic (no kinetic energy is lost).</p><p>4. Molecules undergo continuous random motion in all directions with a range of speeds.</p><p>5. The duration of collisions is negligible compared to the time between collisions.</p><div class="afin">For 3 marks: give 3 distinct assumptions with correct phrasing. "Negligible", not "zero".</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q2 <span class="lvl l1">L1 · Theory</span></div><div class="pqq">Explain why the molar volume of a gas is the same for all ideal gases at the same temperature and pressure.</div><div class="pqsub">Tests Avogadro's Law understanding</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>For an ideal gas, pV = nRT. At constant p and T, rearranging: V = nRT/p.</p><p>Since R, T and p are fixed, V depends only on n — not on the identity of the gas.</p><p>Therefore 1 mol of any ideal gas (n = 1) occupies the same volume at a given T and p.</p><div class="afin">∴ Molar volume is identical for all ideal gases at the same T and p.</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q3 <span class="lvl l1">L1 · Gas Laws</span></div><div class="pqq">A gas occupies 2.50 dm³ at 25°C and 150 kPa. Find its volume at 75°C and 300 kPa.</div><div class="pqsub">General gas law — both T and p change</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>T₁ = 298 K; T₂ = 348 K; p₁ = 150 kPa; p₂ = 300 kPa</p><p class="af">V₂ = V₁ × (p₁/p₂) × (T₂/T₁) = 2.50 × (150/300) × (348/298)</p><p class="af">V₂ = 2.50 × 0.500 × 1.168 = 1.46 dm³</p><div class="afin">∴ New volume = 1.46 dm³</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q4 <span class="lvl l1">L1 · Ideal Gas</span></div><div class="pqq">Calculate the pressure exerted by 0.500 mol of ideal gas in a 10.0 dm³ container at 100°C.</div><div class="pqsub">Direct pV = nRT application</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>n = 0.500 mol; V = 10.0 × 10⁻³ = 0.0100 m³; T = 373 K</p><p class="af">p = nRT/V = (0.500 × 8.31 × 373) / 0.0100</p><p class="af">p = 1549.8 / 0.0100 = 1.55 × 10⁵ Pa</p><div class="afin">∴ Pressure = 1.55 × 10⁵ Pa = 155 kPa</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q5 <span class="lvl l2">L2 · Ideal Gas</span></div><div class="pqq">3.20 g of sulfur dioxide is placed in a 2.00 dm³ container at 127°C. Calculate the pressure. [Ar: S=32, O=16]</div><div class="pqsub">pV = nRT with mole calculation first</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>Mᵣ(SO₂) = 32 + 32 = 64.0 g mol⁻¹</p><p class="af">n(SO₂) = 3.20/64.0 = 0.0500 mol</p><p>V = 2.00 × 10⁻³ m³; T = 400 K</p><p class="af">p = nRT/V = (0.0500 × 8.31 × 400)/(2.00 × 10⁻³) = 166.2/0.00200 = 8.31 × 10⁴ Pa</p><div class="afin">∴ Pressure = 8.31 × 10⁴ Pa = 83.1 kPa</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q6 <span class="lvl l2">L2 · Molar Mass</span></div><div class="pqq">3.20 g of an unknown gas occupies 2.24 dm³ at STP (273 K, 101 325 Pa). Identify the gas. [Ar: O=16, N=14, C=12]</div><div class="pqsub">Find Mᵣ — two methods shown</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p><strong style="color:var(--blue)">Method 1 — Molar volume shortcut (22.4 dm³ mol⁻¹ at STP):</strong></p><p class="af">n = 2.24/22.4 = 0.100 mol</p><p class="af">Mᵣ = m/n = 3.20/0.100 = 32.0 g mol⁻¹</p><p><strong style="color:var(--blue)">Method 2 — pV = nRT:</strong></p><p class="af">n = pV/RT = (101 325 × 2.24×10⁻³)/(8.31 × 273) = 226.97/2268.6 = 0.1001 mol</p><p class="af">Mᵣ = 3.20/0.1001 = 32.0 g mol⁻¹</p><div class="afin">∴ Mᵣ = 32.0 g mol⁻¹ → O₂ (Mᵣ = 2 × 16 = 32) ✓</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q7 <span class="lvl l2">L2 · Density</span></div><div class="pqq">Calculate the density of nitrogen gas (N₂) at RTP (20°C, 101 325 Pa). [Ar: N=14]</div><div class="pqsub">Density formula from ideal gas equation</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>Mᵣ(N₂) = 28.0 g mol⁻¹ = 0.0280 kg mol⁻¹; T = 293 K (RTP = 20°C)</p><p class="af">ρ = pMᵣ/RT = (101 325 × 0.0280)/(8.31 × 293)</p><p class="af">ρ = 2837.1/2434.8 = 1.17 kg m⁻³</p><div class="afin">∴ Density of N₂ at RTP = 1.17 kg m⁻³ = 1.17 g dm⁻³</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q8 <span class="lvl l2">L2 · Non-ideal</span></div><div class="pqq">Explain why ammonia (NH₃) deviates more from ideal behaviour than methane (CH₄) under the same conditions.</div><div class="pqsub">Comparing gas deviation — classic exam question</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>Ideal gas assumes no intermolecular forces.</p><p>NH₃ has a permanent dipole and forms <strong style="color:var(--text)">hydrogen bonds</strong> (N–H···N) — strong intermolecular forces.</p><p>CH₄ is non-polar with only <strong style="color:var(--text)">weak London dispersion forces</strong>.</p><p>Since NH₃ has significantly stronger IMF, the "no IMF" assumption breaks down more severely for NH₃.</p><div class="afin">∴ NH₃ deviates more because its hydrogen bonding makes IMF non-negligible, unlike the weak London forces in CH₄.</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q9 <span class="lvl l2">L2 · Non-ideal</span></div><div class="pqq">For a real gas at very high pressure, explain why the compression factor Z = pV/nRT &gt; 1.</div><div class="pqsub">High-pressure region of Z vs p graph</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>At very high pressure, molecules are forced extremely close together.</p><p>The volume occupied by the gas molecules themselves is no longer negligible compared to the total container volume.</p><p>Therefore the <strong style="color:var(--text)">actual volume</strong> is greater than what the ideal gas law predicts (molecules physically occupy space).</p><p>So pV (actual) &gt; nRT (ideal), giving Z &gt; 1.</p><div class="afin">∴ Z &gt; 1 at high p: finite molecular volume means actual volume exceeds ideal prediction.</div></div></div>
+
+  <div class="pq fi"><div class="pqh"><div><div class="pqnum">Q10 <span class="lvl l2">L2 · Dalton's Law</span></div><div class="pqq">A mixture contains 0.40 mol He, 0.20 mol Ne and 0.40 mol Ar at total pressure 500 kPa. Find (a) mole fractions and (b) partial pressure of Ne.</div><div class="pqsub">Mole fractions + partial pressures</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p>n<sub>total</sub> = 0.40 + 0.20 + 0.40 = 1.00 mol</p><p class="af">(a) χ(He) = 0.40; χ(Ne) = 0.20; χ(Ar) = 0.40 &nbsp; Check: 0.40+0.20+0.40 = 1.00 ✓</p><p class="af">(b) p(Ne) = χ(Ne) × p<sub>T</sub> = 0.20 × 500 = 100 kPa</p><div class="afin">∴ Mole fractions: He=0.40, Ne=0.20, Ar=0.40 &nbsp;|&nbsp; p(Ne) = 100 kPa</div></div></div>
+
+  <div class="pq fi" style="border-left-color:var(--red);"><div class="pqh"><div><div class="pqnum">Q11 <span class="lvl l3">L3 · Multi-step</span></div><div class="pqq">A bicycle tyre (1.20 dm³) contains air at 25°C and 4.50 × 10⁵ Pa. It punctures until pressure equals atmospheric (1.00 × 10⁵ Pa) at the same temperature. Calculate the mass of air that escaped. [Mᵣ(air) ≈ 29.0]</div><div class="pqsub">Find n before and after, then mass difference</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p><strong style="color:var(--text)">Step 1 — Initial moles:</strong></p><p class="af">n₁ = p₁V/RT = (4.50×10⁵ × 1.20×10⁻³)/(8.31 × 298) = 540/2476 = 0.2182 mol</p><p><strong style="color:var(--text)">Step 2 — Final moles:</strong></p><p class="af">n₂ = p₂V/RT = (1.00×10⁵ × 1.20×10⁻³)/(8.31 × 298) = 120/2476 = 0.04846 mol</p><p><strong style="color:var(--text)">Step 3 — Moles escaped:</strong></p><p class="af">Δn = 0.2182 − 0.04846 = 0.1697 mol</p><p><strong style="color:var(--text)">Step 4 — Mass escaped:</strong></p><p class="af">m = 0.1697 × 29.0 = 4.92 g</p><div class="afin">∴ Mass of air escaped = 4.92 g</div></div></div>
+
+  <div class="pq fi" style="border-left-color:var(--red);"><div class="pqh"><div><div class="pqnum">Q12 <span class="lvl l3">L3 · Stoichiometry + Dalton's</span></div><div class="pqq">Nitroglycerin (C₃H₅N₃O₉, Mᵣ=227) decomposes: 4C₃H₅N₃O₉ → 12CO₂ + 10H₂O + 6N₂ + O₂. 2.27 g decomposes at 25°C. Find (a) total gas volume at 101 325 Pa, and (b) partial pressure of CO₂.</div><div class="pqsub">Stoich → ideal gas → Dalton's Law</div></div><button class="tbtn" onclick="tog(this)">Show Answer</button></div><div class="pqans"><p class="af">n(C₃H₅N₃O₉) = 2.27/227 = 0.01000 mol</p><p>4 mol nitroglycerin → 12+10+6+1 = 29 mol gas</p><p class="af">n(gas) = 0.01000 × (29/4) = 0.07250 mol &nbsp;|&nbsp; n(CO₂) = 0.01000 × 12/4 = 0.03000 mol</p><p class="af">(a) V = nRT/p = (0.07250 × 8.31 × 298)/101325 = 179.5/101325 = 1.77 × 10⁻³ m³ = 1.77 dm³</p><p class="af">(b) χ(CO₂) = 0.03000/0.07250 = 0.4138 → p(CO₂) = 0.4138 × 101325 = 4.19 × 10⁴ Pa</p><div class="afin">∴ (a) V = 1.77 dm³ &nbsp;|&nbsp; (b) p(CO₂) = 4.19 × 10⁴ Pa = 41.9 kPa</div></div></div>
+</section>
+
+<!-- ── COMMON MISTAKES ───────────────────────────────────────── -->
+<section id="mistakes">
+  <div class="stitle"><span class="title-text">Common Mistakes</span> <span class="stag">Avoid these</span></div>
+  <p class="ssub">These exact errors appear in almost every exam. Internalise them.</p>
+  <table class="tbl fi">
+    <tr><th>Wrong</th><th>Correct</th><th>Why it matters</th></tr>
+    <tr class="mistake-row"><td>T in °C in ideal gas equation</td><td>T(K) = T(°C) + 273</td><td>pV = nRT is only valid with absolute temperature</td></tr>
+    <tr class="mistake-row"><td>V in dm³ in pV = nRT</td><td>Multiply by 10⁻³ to get m³</td><td>With p in Pa and R = 8.31, V must be in m³</td></tr>
+    <tr class="mistake-row"><td>Mᵣ = 44 g mol⁻¹ (with units)</td><td>Mᵣ = 44 (dimensionless)</td><td>Relative molar mass is dimensionless; molar mass M = 44 g mol⁻¹</td></tr>
+    <tr class="mistake-row"><td>Saying IMF causes Z &gt; 1 at high p</td><td>Molecular volume → Z &gt; 1; IMF → Z &lt; 1</td><td>The two effects act oppositely — don't mix them up</td></tr>
+    <tr class="mistake-row"><td>Forgetting T in K for Charles' Law</td><td>V/T = constant only with T in Kelvin</td><td>V ∝ T only holds for absolute temperature</td></tr>
+    <tr class="mistake-row"><td>Using mass fraction instead of mole fraction</td><td>χ = n<sub>A</sub>/n<sub>total</sub> (in moles)</td><td>Partial pressure depends on mole, not mass, fraction</td></tr>
+    <tr class="mistake-row"><td>KMT: "zero volume" molecules</td><td>"Negligible volume compared to container"</td><td>Examiners specifically penalise "zero" — it's negligible</td></tr>
+    <tr class="mistake-row"><td>Forgetting density ↑ with p, ↓ with T</td><td>ρ = pMᵣ/RT — check the relationship</td><td>From ideal gas equation — reason it out, don't memorise</td></tr>
+  </table>
+  <div class="co green fi" style="margin-top:20px;"><strong>Final exam checklist:</strong> Units (p→Pa, V→m³, T→K) ✓ &nbsp;|&nbsp; Correct law for conditions ✓ &nbsp;|&nbsp; KMT phrasing ✓ &nbsp;|&nbsp; Mᵣ dimensionless ✓ &nbsp;|&nbsp; Σχ = 1 ✓</div>
+</section>
+
+</main>
+<button id="top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ── CURSOR SPOTLIGHT ─────────────────────────────────────────
+const spl = document.getElementById('spl');
+let mx = window.innerWidth/2, my = window.innerHeight/2;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function moveSpl(){
+  spl.style.left = mx + 'px';
+  spl.style.top  = my + 'px';
+  requestAnimationFrame(moveSpl);
+})();
+
+// ── HERO PARTICLE CANVAS WITH FLOATING FORMULAS ──────────────
+(function(){
+  const cv  = document.getElementById('hero-canvas');
+  const ctx = cv.getContext('2d');
+  const FORMULAS = ['pV=nRT','p₁V₁=p₂V₂','V∝T','Z=pV/nRT','pA=χApT','ρ=pMr/RT'];
+  let W, H, dots, labels;
+
+  function resize(){
+    W = cv.width  = cv.parentElement.offsetWidth;
+    H = cv.height = cv.parentElement.offsetHeight;
+  }
+
+  class Dot {
+    constructor(){ this.reset(true); }
+    reset(init){
+      this.x  = Math.random() * W;
+      this.y  = init ? Math.random() * H : (Math.random() > .5 ? -10 : H+10);
+      this.vx = (Math.random()-.5)*.4;
+      this.vy = (Math.random()-.5)*.4;
+      this.r  = Math.random()*1.6+.5;
+      this.a  = Math.random()*.5+.1;
+    }
+    step(){
+      this.x += this.vx; this.y += this.vy;
+      if(this.x<-20||this.x>W+20||this.y<-20||this.y>H+20) this.reset(false);
+    }
+  }
+
+  class Label {
+    constructor(){
+      this.txt = FORMULAS[Math.floor(Math.random()*FORMULAS.length)];
+      this.reset(true);
+    }
+    reset(init){
+      this.x  = Math.random() * W;
+      this.y  = init ? Math.random() * H : H + 20;
+      this.vx = (Math.random()-.5)*.18;
+      this.vy = -(Math.random()*.25+.08);
+      this.a  = 0;
+      this.ta = Math.random()*.06+.025;
+      this.life = 0;
+      this.maxLife = 380 + Math.random()*200;
+    }
+    step(){
+      this.x += this.vx; this.y += this.vy;
+      this.life++;
+      const fade = Math.min(this.life/60, (this.maxLife-this.life)/60, 1);
+      this.a = this.ta * fade;
+      if(this.life > this.maxLife){ this.txt = FORMULAS[Math.floor(Math.random()*FORMULAS.length)]; this.reset(false); }
+    }
+  }
+
+  function init(){
+    resize();
+    dots   = Array.from({length:50},()=>new Dot());
+    labels = Array.from({length:7}, ()=>new Label());
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // connection lines
+    for(let i=0;i<dots.length;i++){
+      for(let j=i+1;j<dots.length;j++){
+        const dx=dots[i].x-dots[j].x, dy=dots[i].y-dots[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<125){ ctx.strokeStyle=`rgba(56,189,248,${.11*(1-d/125)})`; ctx.lineWidth=.8; ctx.beginPath(); ctx.moveTo(dots[i].x,dots[i].y); ctx.lineTo(dots[j].x,dots[j].y); ctx.stroke(); }
+      }
+    }
+    // dots
+    dots.forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=`rgba(56,189,248,${p.a})`; ctx.fill(); p.step(); });
+    // floating formula labels
+    ctx.font = "600 11px 'Space Grotesk', sans-serif";
+    labels.forEach(l=>{ ctx.fillStyle=`rgba(56,189,248,${l.a})`; ctx.fillText(l.txt,l.x,l.y); l.step(); });
+    requestAnimationFrame(draw);
+  }
+
+  init(); draw();
+  window.addEventListener('resize', resize);
+})();
+
+// ── ANIMATED COUNTERS ────────────────────────────────────────
+function animCount(el, target, dur){
+  const s = performance.now();
+  el.textContent = '0';
+  (function step(now){
+    const t = Math.min((now-s)/dur,1);
+    el.textContent = Math.round((1-Math.pow(1-t,3))*target);
+    if(t<1) requestAnimationFrame(step);
+  })(s);
+}
+const cIO = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ animCount(e.target,+e.target.dataset.target,1500); cIO.unobserve(e.target); } });
+},{threshold:.5});
+document.querySelectorAll('.hs .num[data-target]').forEach(el=>{ el.textContent='0'; cIO.observe(el); });
+
+// ── 3D TILT ──────────────────────────────────────────────────
+function tilt(sel, deg){
+  document.querySelectorAll(sel).forEach(c=>{
+    c.style.transition='transform .45s cubic-bezier(.16,1,.3,1),box-shadow .3s,border-color .3s';
+    c.addEventListener('mousemove',e=>{
+      const r=c.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-.5;
+      const y=(e.clientY-r.top)/r.height-.5;
+      c.style.transform=`perspective(900px) rotateY(${x*deg*2}deg) rotateX(${-y*deg*2}deg) translateY(-5px) scale(1.01)`;
+      c.style.transition='box-shadow .15s,border-color .15s';
+    });
+    c.addEventListener('mouseleave',()=>{
+      c.style.transform='';
+      c.style.transition='transform .5s cubic-bezier(.16,1,.3,1),box-shadow .3s,border-color .3s';
+    });
+  });
+}
+tilt('.fcard',7); tilt('.ccard',5); tilt('.kmtcard',6); tilt('.ucard',9);
+
+// ── PROGRESS BAR ─────────────────────────────────────────────
+const pfill = document.getElementById('pfill');
+window.addEventListener('scroll',()=>{
+  pfill.style.width = (window.scrollY/(document.body.scrollHeight-window.innerHeight)*100)+'%';
+},{passive:true});
+
+// ── ACTIVE NAV ───────────────────────────────────────────────
+const secs  = document.querySelectorAll('section[id]');
+const navAs = document.querySelectorAll('nav a[href^="#"]');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  secs.forEach(s=>{ if(window.scrollY>=s.offsetTop-110) cur=s.id; });
+  navAs.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+},{passive:true});
+
+// ── SCROLL REVEAL ────────────────────────────────────────────
+const rIO = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('vis'); rIO.unobserve(e.target); } });
+},{threshold:.07,rootMargin:'0px 0px -25px 0px'});
+document.querySelectorAll('.fi').forEach(el=>rIO.observe(el));
+
+// ── TOGGLE ANSWERS ───────────────────────────────────────────
+function tog(btn){
+  const ans = btn.closest('.pq').querySelector('.pqans');
+  const open = ans.classList.toggle('vis');
+  btn.textContent = open ? 'Hide' : 'Show Answer';
+  btn.classList.toggle('open', open);
+}
+
+// ── CHARTS ───────────────────────────────────────────────────
+Chart.defaults.color='#4a6080';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family="'Inter',system-ui,sans-serif";
+
+const BLU='#38bdf8',RED='#f87171',GRN='#34d399',PRP='#a78bfa',AMB='#fbbf24';
+
+function mkChart(id,labels,datasets,xLabel,yLabel){
+  const el=document.getElementById(id); if(!el) return;
+  new Chart(el,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:true,
+    plugins:{
+      legend:{display:datasets.length>1,labels:{font:{size:11},boxWidth:12,color:'#8fa3be',padding:12}},
+      tooltip:{mode:'index',intersect:false,backgroundColor:'rgba(3,6,15,.97)',borderColor:'rgba(56,189,248,.18)',borderWidth:1,titleColor:'#38bdf8',bodyColor:'#8fa3be',padding:10,cornerRadius:8}
+    },
+    scales:{
+      x:{title:{display:true,text:xLabel,font:{size:11},color:'#4a6080'},ticks:{font:{size:10},color:'#3d5068'},grid:{color:'rgba(255,255,255,0.04)'}},
+      y:{title:{display:true,text:yLabel,font:{size:11},color:'#4a6080'},ticks:{font:{size:10},color:'#3d5068'},grid:{color:'rgba(255,255,255,0.04)'}}
+    },
+    animation:{duration:900,easing:'easeOutQuart'}
+  }});
+}
+
+function ds(label,data,color,dash=false,fill=false){
+  return{label,data,borderColor:color,backgroundColor:fill?color.replace(')',',.07)').replace('rgb','rgba'):'transparent',pointRadius:0,tension:.35,borderWidth:2.5,borderDash:dash?[5,4]:[]};
+}
+
+const bV=[.3,.5,.7,1,1.4,2,2.5,3,4,5,6,8,10];
+mkChart('boyle1',bV,[ds('High T',bV.map(v=>+(3/v).toFixed(3)),BLU),ds('Low T',bV.map(v=>+(1.5/v).toFixed(3)),RED,true)],'V (dm³)','p (kPa)');
+const pR=[50,100,150,200,250,300,350,400,450,500];
+mkChart('boyle2',pR,[ds('pV = const',pR.map(()=>300),RED)],'p (kPa)','pV (kPa·dm³)');
+const iV=bV.map(v=>+(1/v).toFixed(3)).sort((a,b)=>a-b);
+mkChart('boyle3',iV,[ds('p',iV.map(x=>+(3*x).toFixed(3)),GRN)],'1/V (dm⁻³)','p (kPa)');
+
+const TK=[0,50,100,150,200,250,300,350,400,450];
+const VK=TK.map(t=>+(t/300).toFixed(3));
+mkChart('charles1',TK,[ds('V',VK,BLU,false,true)],'T (K)','V (dm³)');
+mkChart('charles2',TK.map(t=>t-273),[ds('V',VK,PRP,false,true)],'T (°C)','V (dm³)');
+
+const TA=[0,50,100,150,200,250,300,350,400,450,500];
+mkChart('ideal1',TA,[ds('n=1 mol',TA.map(t=>+(8.31*t/1000).toFixed(3)),BLU),ds('n=2 mol',TA.map(t=>+(2*8.31*t/1000).toFixed(3)),RED,true)],'T (K)','pV (kJ)');
+mkChart('ideal2',TA,[ds('p',TA.map(t=>+(t*333).toFixed(0)),GRN)],'T (K)','p (Pa)');
+const ip=[.002,.004,.006,.008,.010,.012,.014,.016,.018,.020];
+mkChart('ideal3',ip,[ds('V',ip.map(x=>+(x*24.9).toFixed(4)),AMB)],'1/p (Pa⁻¹)','V (m³)');
+mkChart('ideal4',pR,[ds('pV/T (ideal)',pR.map(()=>8.31),BLU)],'p (kPa)','pV/T (J mol⁻¹ K⁻¹)');
+
+const pp=[0,100,200,300,400,500,600,700,800,900,1000];
+new Chart(document.getElementById('nonideal'),{type:'line',data:{labels:pp,datasets:[
+  {label:'Ideal gas',data:pp.map(()=>1),borderColor:BLU,borderDash:[7,4],borderWidth:2,pointRadius:0,tension:0},
+  {label:'N₂ (typical)',data:[1.00,.990,.975,.964,.960,.963,.978,1.002,1.036,1.076,1.121],borderColor:GRN,borderWidth:2.5,pointRadius:0,tension:.3},
+  {label:'NH₃ (polar)',data:[1.00,.88,.76,.65,.57,.52,.52,.57,.65,.76,.90],borderColor:RED,borderWidth:2.5,pointRadius:0,tension:.3},
+  {label:'H₂ (small)',data:[1.00,1.015,1.032,1.052,1.074,1.098,1.125,1.155,1.186,1.219,1.255],borderColor:PRP,borderWidth:2.5,pointRadius:0,tension:.3}
+]},options:{responsive:true,maintainAspectRatio:true,
+  plugins:{legend:{labels:{font:{size:11},boxWidth:12,color:'#8fa3be',padding:12}},tooltip:{mode:'index',intersect:false,backgroundColor:'rgba(3,6,15,.97)',borderColor:'rgba(56,189,248,.18)',borderWidth:1,titleColor:'#38bdf8',bodyColor:'#8fa3be',padding:10,cornerRadius:8}},
+  scales:{x:{title:{display:true,text:'Pressure (atm)',font:{size:11},color:'#4a6080'},ticks:{font:{size:10},color:'#3d5068'},grid:{color:'rgba(255,255,255,0.04)'}},y:{title:{display:true,text:'Z = pV/nRT',font:{size:11},color:'#4a6080'},ticks:{font:{size:10},color:'#3d5068'},grid:{color:'rgba(255,255,255,0.04)'},min:.4,max:1.4}},
+  animation:{duration:900,easing:'easeOutQuart'}
+}});
+
+// ── FLIP CARD TILT ───────────────────────────────────────────
+tilt('.fc-front', 6);
+
+// ── SIM TABS ──────────────────────────────────────────────────
+function simSwitch(btn, id){
+  document.querySelectorAll('.sim-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sim-body').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sim-'+id).classList.add('active');
+}
+
+// ── BOYLE'S SIM ──────────────────────────────────────────────
+function simBoyle(){
+  const p1=+document.getElementById('b-p1').value;
+  const v1=+document.getElementById('b-v1').value;
+  const p2=+document.getElementById('b-p2').value;
+  const v2=+(p1*v1/p2).toFixed(3);
+  document.getElementById('b-p1-v').textContent=p1+' kPa';
+  document.getElementById('b-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('b-p2-v').textContent=p2+' kPa';
+  document.getElementById('br-p1').textContent=p1+' kPa';
+  document.getElementById('br-v1').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('br-p2').textContent=p2+' kPa';
+  document.getElementById('br-v2').textContent=v2.toFixed(3)+' dm³';
+  drawSimBoyle(p1,v1,p2,v2);
+}
+function drawSimBoyle(p1,v1,p2,v2){
+  const cv=document.getElementById('sim-canvas-boyle'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const k=p1*v1; const pad=28;
+  const vmax=Math.max(v1,v2)*1.4+1; const pmax=Math.max(p1,p2)*1.4;
+  const sx=v=>(v/vmax)*(W-pad*2)+pad;
+  const sy=p=>H-pad-(p/pmax)*(H-pad*2);
+  // curve
+  ctx.beginPath(); ctx.strokeStyle='rgba(56,189,248,.55)'; ctx.lineWidth=1.8;
+  for(let i=0;i<=120;i++){const v=vmax*i/120; if(v<0.01) continue; ctx.lineTo(sx(v),sy(k/v));}
+  ctx.stroke();
+  // axes
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('V',W-pad+4,H-pad+4); ctx.fillText('p',pad-4,pad-4);
+  // point 1
+  ctx.beginPath(); ctx.arc(sx(v1),sy(p1),5,0,Math.PI*2); ctx.fillStyle='#38bdf8'; ctx.fill();
+  ctx.fillStyle='rgba(56,189,248,.9)'; ctx.font='bold 10px Space Grotesk';
+  ctx.fillText('1',sx(v1)+7,sy(p1)-5);
+  // point 2
+  ctx.beginPath(); ctx.arc(sx(v2),sy(p2),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.fillText('2',sx(v2)+7,sy(p2)-5);
+}
+simBoyle();
+
+// ── CHARLES' SIM ─────────────────────────────────────────────
+function simCharles(){
+  const v1=+document.getElementById('c-v1').value;
+  const t1=+document.getElementById('c-t1').value;
+  const t2=+document.getElementById('c-t2').value;
+  const v2=+(v1*t2/t1).toFixed(3);
+  document.getElementById('c-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('c-t1-v').textContent=t1+' K';
+  document.getElementById('c-t2-v').textContent=t2+' K';
+  document.getElementById('cr-v1').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('cr-t1').textContent=t1+' K';
+  document.getElementById('cr-t2').textContent=t2+' K';
+  document.getElementById('cr-v2').textContent=v2.toFixed(3)+' dm³';
+  drawSimCharles(v1,t1,v2,t2);
+}
+function drawSimCharles(v1,t1,v2,t2){
+  const cv=document.getElementById('sim-canvas-charles'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const pad=28; const tmax=Math.max(t1,t2)*1.2; const vmax=Math.max(v1,v2)*1.4;
+  const sx=t=>(t/tmax)*(W-pad*2)+pad;
+  const sy=v=>H-pad-(v/vmax)*(H-pad*2);
+  const slope=(v1/t1);
+  ctx.beginPath(); ctx.strokeStyle='rgba(167,139,250,.55)'; ctx.lineWidth=1.8;
+  ctx.moveTo(sx(0),sy(0));
+  ctx.lineTo(sx(tmax),sy(slope*tmax));
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('T (K)',W-pad+2,H-pad+4); ctx.fillText('V',pad-8,pad-4);
+  ctx.beginPath(); ctx.arc(sx(t1),sy(v1),5,0,Math.PI*2); ctx.fillStyle='#a78bfa'; ctx.fill();
+  ctx.fillStyle='rgba(167,139,250,.9)'; ctx.font='bold 10px Space Grotesk'; ctx.fillText('1',sx(t1)+7,sy(v1)-5);
+  ctx.beginPath(); ctx.arc(sx(t2),sy(v2),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.fillText('2',sx(t2)+7,sy(v2)-5);
+}
+simCharles();
+
+// ── GAY-LUSSAC'S SIM ─────────────────────────────────────────
+function simGL(){
+  const p1=+document.getElementById('g-p1').value;
+  const t1=+document.getElementById('g-t1').value;
+  const t2=+document.getElementById('g-t2').value;
+  const p2=+(p1*t2/t1).toFixed(2);
+  document.getElementById('g-p1-v').textContent=p1+' kPa';
+  document.getElementById('g-t1-v').textContent=t1+' K';
+  document.getElementById('g-t2-v').textContent=t2+' K';
+  document.getElementById('gr-p1').textContent=p1+' kPa';
+  document.getElementById('gr-t1').textContent=t1+' K';
+  document.getElementById('gr-t2').textContent=t2+' K';
+  document.getElementById('gr-p2').textContent=p2.toFixed(1)+' kPa';
+  drawSimGL(p1,t1,p2,t2);
+}
+function drawSimGL(p1,t1,p2,t2){
+  const cv=document.getElementById('sim-canvas-gl'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth; const H=cv.height=cv.offsetHeight||130;
+  ctx.clearRect(0,0,W,H);
+  const pad=28; const tmax=Math.max(t1,t2)*1.2; const pmax=Math.max(p1,p2)*1.4;
+  const sx=t=>(t/tmax)*(W-pad*2)+pad; const sy=p=>H-pad-(p/pmax)*(H-pad*2);
+  const slope=p1/t1;
+  ctx.beginPath(); ctx.strokeStyle='rgba(52,211,153,.55)'; ctx.lineWidth=1.8;
+  ctx.moveTo(sx(0),sy(0)); ctx.lineTo(sx(tmax),sy(slope*tmax)); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.font='9px Inter';
+  ctx.fillText('T (K)',W-pad+2,H-pad+4); ctx.fillText('p',pad-8,pad-4);
+  ctx.beginPath(); ctx.arc(sx(t1),sy(p1),5,0,Math.PI*2); ctx.fillStyle='#34d399'; ctx.fill();
+  ctx.fillStyle='rgba(52,211,153,.9)'; ctx.font='bold 10px Space Grotesk'; ctx.fillText('1',sx(t1)+7,sy(p1)-5);
+  ctx.beginPath(); ctx.arc(sx(t2),sy(p2),5,0,Math.PI*2); ctx.fillStyle='#fbbf24'; ctx.fill();
+  ctx.fillStyle='rgba(251,191,36,.9)'; ctx.fillText('2',sx(t2)+7,sy(p2)-5);
+}
+simGL();
+
+// ── COMBINED SIM ──────────────────────────────────────────────
+function simCombined(){
+  const p1=+document.getElementById('co-p1').value;
+  const v1=+document.getElementById('co-v1').value;
+  const t1=+document.getElementById('co-t1').value;
+  const p2=+document.getElementById('co-p2').value;
+  const t2=+document.getElementById('co-t2').value;
+  const v2=+(p1*v1*t2/(p2*t1)).toFixed(3);
+  document.getElementById('co-p1-v').textContent=p1+' kPa';
+  document.getElementById('co-v1-v').textContent=v1.toFixed(1)+' dm³';
+  document.getElementById('co-t1-v').textContent=t1+' K';
+  document.getElementById('co-p2-v').textContent=p2+' kPa';
+  document.getElementById('co-t2-v').textContent=t2+' K';
+  const lhs=(p1*v1/t1).toFixed(4);
+  const rhs=(p2*v2/t2).toFixed(4);
+  document.getElementById('cor-lhs').textContent=lhs;
+  document.getElementById('cor-rhs').textContent=rhs;
+  document.getElementById('cor-v2').textContent=v2.toFixed(3)+' dm³';
+}
+simCombined();
+
+// ── KMT PARTICLE SIMULATOR ───────────────────────────────────
+(function(){
+  const cv = document.getElementById('kmt-canvas');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  let T = 300, N = 30;
+  let particles = [];
+  let wallHits = 0, lastHitCount = 0, hitTime = performance.now();
+
+  function resize(){
+    cv.width  = cv.offsetWidth;
+    cv.height = cv.offsetHeight || 220;
+  }
+
+  class Particle {
+    constructor(){
+      const W=cv.width, H=cv.height;
+      this.x = 20 + Math.random()*(W-40);
+      this.y = 20 + Math.random()*(H-40);
+      const speed = Math.sqrt(T/300) * (1 + Math.random()*0.6);
+      const angle = Math.random()*Math.PI*2;
+      this.vx = speed * Math.cos(angle);
+      this.vy = speed * Math.sin(angle);
+      this.r = 5;
+      this.color = `hsl(${190+Math.random()*60},80%,${55+Math.random()*20}%)`;
+    }
+    update(){
+      const W=cv.width, H=cv.height, r=this.r;
+      this.x += this.vx;
+      this.y += this.vy;
+      const speed = Math.sqrt(T/300);
+      const cur = Math.sqrt(this.vx*this.vx+this.vy*this.vy);
+      if(cur > 0.01){ const scale=speed/cur*1.002; if(Math.abs(scale-1)>0.05){ this.vx*=scale; this.vy*=scale; }}
+      if(this.x-r<0){ this.x=r; this.vx=Math.abs(this.vx); wallHits++; }
+      if(this.x+r>W){ this.x=W-r; this.vx=-Math.abs(this.vx); wallHits++; }
+      if(this.y-r<0){ this.y=r; this.vy=Math.abs(this.vy); wallHits++; }
+      if(this.y+r>H){ this.y=H-r; this.vy=-Math.abs(this.vy); wallHits++; }
+    }
+    draw(){
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color; ctx.fill();
+    }
+  }
+
+  function initParticles(){
+    resize();
+    particles=[];
+    for(let i=0;i<N;i++) particles.push(new Particle());
+  }
+
+  function draw(){
+    const W=cv.width, H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    // box glow
+    ctx.strokeStyle='rgba(56,189,248,.18)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(1,1,W-2,H-2);
+    // particles
+    particles.forEach(p=>{ p.update(); p.draw(); });
+    // stats update every 0.5s
+    const now=performance.now();
+    if(now-hitTime>500){
+      const rate=wallHits-lastHitCount;
+      lastHitCount=wallHits;
+      hitTime=now;
+      const avgSpeed=(Math.sqrt(T/300)).toFixed(2);
+      const pressureRel=(N*T/300/30).toFixed(2);
+      document.getElementById('ps-t').textContent=T;
+      document.getElementById('ps-n').textContent=N;
+      document.getElementById('ps-v').textContent='~'+avgSpeed;
+      document.getElementById('ps-p').textContent='~'+pressureRel;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  document.getElementById('kmt-t').addEventListener('input',function(){
+    T=+this.value;
+    document.getElementById('kmt-t-val').textContent=T;
+  });
+  document.getElementById('kmt-n').addEventListener('input',function(){
+    N=+this.value;
+    document.getElementById('kmt-n-val').textContent=N;
+    while(particles.length<N) particles.push(new Particle());
+    while(particles.length>N) particles.pop();
+  });
+
+  initParticles();
+  draw();
+  window.addEventListener('resize', ()=>{ resize(); particles.forEach(p=>{ p.x=Math.min(p.x,cv.width-10); p.y=Math.min(p.y,cv.height-10); }); });
+})();
+
+// ── CONVERTER TABS ───────────────────────────────────────────
+function convSwitch(btn,id){
+  document.querySelectorAll('.conv-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.conv-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('conv-'+id).classList.add('active');
+}
+
+// PRESSURE CONVERTER
+const PFac={pa:1,kpa:1e3,atm:101325,bar:1e5,mmhg:133.322};
+function convP(from){
+  const v=+document.getElementById('p-'+from).value;
+  const pa=v*PFac[from];
+  Object.keys(PFac).forEach(u=>{
+    if(u!==from){
+      const el=document.getElementById('p-'+u);
+      el.value=pa? +(pa/PFac[u]).toPrecision(6):'';
+    }
+  });
+}
+
+// VOLUME CONVERTER
+const VFac={m3:1,dm3:1e-3,cm3:1e-6,ml:1e-6,l:1e-3};
+function convV(from){
+  const v=+document.getElementById('v-'+from).value;
+  const m3=v*VFac[from];
+  Object.keys(VFac).forEach(u=>{
+    if(u!==from){
+      const el=document.getElementById('v-'+u);
+      el.value=m3? +(m3/VFac[u]).toPrecision(6):'';
+    }
+  });
+}
+
+// TEMPERATURE CONVERTER
+function convT(from){
+  const v=+document.getElementById('t-'+from).value;
+  let k,c,f;
+  if(from==='k'){ k=v; c=v-273; f=c*9/5+32; }
+  else if(from==='c'){ c=v; k=v+273; f=v*9/5+32; }
+  else { f=v; c=(v-32)*5/9; k=c+273; }
+  if(from!=='k') document.getElementById('t-k').value=+k.toFixed(3);
+  if(from!=='c') document.getElementById('t-c').value=+c.toFixed(3);
+  if(from!=='f') document.getElementById('t-f').value=+f.toFixed(3);
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// VAN DER WAALS Z-FACTOR EXPLORER
+// a: L²·atm/mol²    b: L/mol    R = 0.08206 L·atm/(mol·K)
+// Source: CRC Handbook of Chemistry & Physics
+// ═══════════════════════════════════════════════════════════
+const VDW_DB = {
+  // key: [a, b, fullName, category]
+  'He':   [0.0342,  0.02370, 'Helium',               'Noble gas'],
+  'Ne':   [0.2107,  0.01709, 'Neon',                 'Noble gas'],
+  'Ar':   [1.355,   0.03201, 'Argon',                'Noble gas'],
+  'Kr':   [2.349,   0.03978, 'Krypton',              'Noble gas'],
+  'Xe':   [4.250,   0.05105, 'Xenon',                'Noble gas'],
+  'H2':   [0.2476,  0.02661, 'Hydrogen',             'Diatomic'],
+  'N2':   [1.370,   0.03870, 'Nitrogen',             'Diatomic'],
+  'O2':   [1.382,   0.03186, 'Oxygen',               'Diatomic'],
+  'F2':   [1.171,   0.02896, 'Fluorine',             'Diatomic'],
+  'Cl2':  [6.579,   0.05622, 'Chlorine',             'Diatomic'],
+  'CO':   [1.505,   0.03985, 'Carbon monoxide',      'Diatomic'],
+  'NO':   [1.358,   0.02789, 'Nitric oxide',         'Diatomic'],
+  'CO2':  [3.658,   0.04286, 'Carbon dioxide',       'Triatomic'],
+  'SO2':  [6.865,   0.05679, 'Sulfur dioxide',       'Triatomic'],
+  'N2O':  [3.832,   0.04415, 'Nitrous oxide',        'Triatomic'],
+  'H2S':  [4.490,   0.04287, 'Hydrogen sulfide',     'Hydride'],
+  'HCl':  [3.716,   0.04081, 'Hydrogen chloride',    'Hydride'],
+  'HBr':  [4.510,   0.04431, 'Hydrogen bromide',     'Hydride'],
+  'NH3':  [4.225,   0.03707, 'Ammonia',              'H-bonding'],
+  'H2O':  [5.537,   0.03049, 'Water',                'H-bonding'],
+  'CH4':  [2.283,   0.04278, 'Methane',              'Alkane'],
+  'C2H6': [5.570,   0.06499, 'Ethane',               'Alkane'],
+  'C2H4': [4.552,   0.05821, 'Ethylene',             'Alkene'],
+  'C3H8': [9.385,   0.09049, 'Propane',              'Alkane'],
+  'C6H6': [18.82,   0.1193,  'Benzene',              'Aromatic'],
+  'CCl4': [20.01,   0.1281,  'Carbon tetrachloride', 'Haloalkane'],
+};
+
+const VDW_ALIAS = {
+  'hydrogen':'H2','helium':'He','nitrogen':'N2','oxygen':'O2',
+  'neon':'Ne','argon':'Ar','krypton':'Kr','xenon':'Xe',
+  'fluorine':'F2','chlorine':'Cl2',
+  'carbon monoxide':'CO','carbon dioxide':'CO2',
+  'sulfur dioxide':'SO2','sulphur dioxide':'SO2',
+  'nitric oxide':'NO','nitrous oxide':'N2O',
+  'ammonia':'NH3','water':'H2O',
+  'hydrogen sulfide':'H2S','hydrogen sulphide':'H2S',
+  'hydrogen chloride':'HCl','hydrochloric acid':'HCl',
+  'hydrogen bromide':'HBr','hydrobromic acid':'HBr',
+  'methane':'CH4','ethane':'C2H6','ethylene':'C2H4',
+  'propane':'C3H8','benzene':'C6H6',
+  'carbon tetrachloride':'CCl4','tetrachloromethane':'CCl4',
+  'nitrous oxide':'N2O','laughing gas':'N2O',
+};
+
+const R_L = 0.08206; // L·atm/(mol·K)
+const VDW_COLORS = ['#38bdf8','#f87171','#34d399','#a78bfa','#fb923c'];
+
+// Resolve typed string → DB key
+function vdwResolve(raw) {
+  const s = raw.trim();
+  // Direct match (case-insensitive formula)
+  for (const k of Object.keys(VDW_DB)) {
+    if (k.toLowerCase() === s.toLowerCase()) return k;
+  }
+  // Alias match
+  const alias = VDW_ALIAS[s.toLowerCase()];
+  if (alias) return alias;
+  // Partial match on full name
+  for (const [k,v] of Object.entries(VDW_DB)) {
+    if (v[2].toLowerCase().includes(s.toLowerCase())) return k;
+  }
+  return null;
+}
+
+// Solve van der Waals cubic for Vm (L/mol) at given p (atm), T (K)
+// Uses Newton's method; returns null if no physical gas-phase root
+function solveVm(p, T, a, b) {
+  const RT = R_L * T;
+  // Start from ideal gas volume, ensure > b
+  let Vm = Math.max(RT / p, b * 1.5);
+  for (let i = 0; i < 200; i++) {
+    const Vm2 = Vm * Vm, Vm3 = Vm2 * Vm;
+    const f  = (p + a / Vm2) * (Vm - b) - RT;
+    const df = (p + a / Vm2) - 2 * a * (Vm - b) / Vm3;
+    if (Math.abs(df) < 1e-15) break;
+    let dVm = -f / df;
+    // Clamp step to avoid jumping below b
+    if (Vm + dVm <= b * 1.001) dVm = (b * 1.01 - Vm) * 0.5;
+    Vm += dVm;
+    if (Math.abs(dVm) < 1e-12) break;
+  }
+  if (!isFinite(Vm) || Vm <= b) return null;
+  // Verify solution
+  const residual = Math.abs((p + a/(Vm*Vm))*(Vm-b) - R_L*T);
+  if (residual > 0.1 * p) return null;
+  return Vm;
+}
+
+// Compute Z vs p curve; returns {pArr, zArr}
+function computeZCurve(a, b, T, nPts=100) {
+  const pArr=[], zArr=[];
+  for (let i=1; i<=nPts; i++) {
+    const p = i * 10; // 10 to 1000 atm
+    const Vm = solveVm(p, T, a, b);
+    if (Vm !== null) {
+      pArr.push(p);
+      zArr.push(parseFloat((p * Vm / (R_L * T)).toFixed(5)));
+    }
+  }
+  return {pArr, zArr};
+}
+
+// Critical temperature: Tc = 8a/(27Rb)
+function critTemp(a,b){ return +(8*a/(27*R_L*b)).toFixed(1); }
+
+// State
+let vdwSelected = []; // [{key, colorIdx}]
+let vdwT = 298;
+let vdwChartInst = null;
+
+function vdwInitChart() {
+  const ctx = document.getElementById('vdw-chart').getContext('2d');
+  const idealData = [];
+  for(let i=1;i<=100;i++) idealData.push({x:i*10, y:1});
+  vdwChartInst = new Chart(ctx, {
+    type:'line',
+    data:{ datasets:[{
+      label:'Ideal gas',
+      data: idealData,
+      borderColor:'rgba(56,189,248,0.35)',
+      borderDash:[7,4], borderWidth:1.5, pointRadius:0, parsing:false
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:true,
+      parsing:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          backgroundColor:'rgba(3,6,15,.97)',
+          borderColor:'rgba(56,189,248,.18)', borderWidth:1,
+          titleColor:'#38bdf8', bodyColor:'#8fa3be', padding:10, cornerRadius:8,
+          callbacks:{
+            title: items => 'p = '+items[0].raw.x+' atm',
+            label: item => item.dataset.label+':  Z = '+item.raw.y.toFixed(4)
+          }
+        }
+      },
+      scales:{
+        x:{
+          type:'linear', min:0, max:1000,
+          title:{display:true,text:'Pressure (atm)',font:{size:11},color:'#4a6080'},
+          ticks:{font:{size:10},color:'#3d5068'},
+          grid:{color:'rgba(255,255,255,0.04)'}
+        },
+        y:{
+          title:{display:true,text:'Z = pVm/RT',font:{size:11},color:'#4a6080'},
+          ticks:{font:{size:10},color:'#3d5068'},
+          grid:{color:'rgba(255,255,255,0.04)'}
+        }
+      },
+      animation:{duration:500,easing:'easeOutQuart'}
+    }
+  });
+}
+
+function vdwRedraw() {
+  if(!vdwChartInst) vdwInitChart();
+  // Rebuild datasets: ideal first, then each selected compound
+  const idealData = [];
+  for(let i=1;i<=100;i++) idealData.push({x:i*10, y:1});
+  const datasets = [{
+    label:'Ideal gas',
+    data: idealData,
+    borderColor:'rgba(56,189,248,0.35)',
+    borderDash:[7,4], borderWidth:1.5, pointRadius:0, parsing:false
+  }];
+  let legendHTML = '';
+  let infoHTML = '';
+
+  for(const sel of vdwSelected){
+    const [a,b,name] = VDW_DB[sel.key];
+    const col = VDW_COLORS[sel.colorIdx];
+    const {pArr,zArr} = computeZCurve(a,b,vdwT);
+    const data = pArr.map((p,i)=>({x:p,y:zArr[i]}));
+    datasets.push({
+      label: sel.key+' ('+name+')',
+      data, borderColor:col, borderWidth:2.5,
+      pointRadius:0, tension:0.25, parsing:false
+    });
+    legendHTML += `<div class="vdw-leg-item"><div class="vdw-leg-dot" style="background:${col}"></div><span>${sel.key} — ${name}</span></div>`;
+    const Tc = critTemp(a,b);
+    const zMin = Math.min(...zArr).toFixed(3);
+    const zMax = Math.max(...zArr).toFixed(3);
+    infoHTML += `<div class="vdw-info-card">
+      <div class="vic-name" style="color:${col}">${sel.key} — ${name}</div>
+      <div class="vic-vals">a = ${a} L²·atm mol⁻²<br>b = ${b} L mol⁻¹<br>Tc ≈ ${Tc} K<br>Z range: ${zMin} → ${zMax} at ${vdwT} K</div>
+    </div>`;
+  }
+
+  vdwChartInst.data.datasets = datasets;
+  vdwChartInst.update();
+
+  legendHTML += `<div class="vdw-leg-item"><div class="vdw-leg-dot" style="background:rgba(56,189,248,0.35);border:1px dashed"></div><span>Ideal gas (Z = 1)</span></div>`;
+  document.getElementById('vdw-legend').innerHTML = legendHTML;
+  document.getElementById('vdw-info-row').innerHTML = infoHTML;
+  document.getElementById('vdw-empty').style.display = vdwSelected.length ? 'none' : 'block';
+}
+
+function vdwRenderChips() {
+  const el = document.getElementById('vdw-chips');
+  if(!vdwSelected.length){
+    el.innerHTML='<span style="font-size:11.5px;color:var(--dim);padding-top:6px;">No compounds added yet — use the quick add buttons above.</span>';
+    return;
+  }
+  el.innerHTML = vdwSelected.map((sel,i)=>{
+    const col = VDW_COLORS[sel.colorIdx];
+    return `<span class="vdw-chip" style="color:${col};border-color:${col}40;background:${col}14">
+      ${sel.key}
+      <button onclick="vdwRemove(${i})" title="Remove">×</button>
+    </span>`;
+  }).join('');
+}
+
+function vdwAdd() {
+  const raw = document.getElementById('vdw-inp').value;
+  if(!raw.trim()){ vdwShowErr('Please type a compound name or formula.'); return; }
+  vdwAddKey(vdwResolve(raw));
+  if(vdwResolve(raw)) document.getElementById('vdw-inp').value = '';
+}
+
+function vdwAddKey(key) {
+  if(!key){ vdwShowErr('Compound not found. Try: N2, CO2, NH3, H2, He, CH4, H2O, Xe, SO2, HCl…'); return; }
+  if(vdwSelected.find(s=>s.key===key)){ vdwShowErr(key+' is already on the graph.'); return; }
+  if(vdwSelected.length>=5){ vdwShowErr('Maximum 5 compounds at once — remove one first.'); return; }
+  const colorIdx = vdwSelected.length; // next available color
+  vdwSelected.push({key, colorIdx});
+  vdwHideErr();
+  vdwRenderChips();
+  vdwRedraw();
+}
+
+function vdwRemove(i) {
+  vdwSelected.splice(i,1);
+  // Reassign color indices
+  vdwSelected.forEach((s,j)=>s.colorIdx=j);
+  vdwRenderChips();
+  vdwRedraw();
+}
+
+function vdwSetT(t, btn) {
+  if(!t || t<50 || t>2000){ vdwShowErr('Temperature must be between 50 K and 2000 K.'); return; }
+  vdwT = t;
+  vdwHideErr();
+  document.querySelectorAll('.vdw-tbtn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  vdwRedraw();
+}
+
+function vdwShowErr(msg){
+  const el=document.getElementById('vdw-err');
+  el.textContent='⚠ '+msg; el.style.display='block';
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',4000);
+}
+function vdwHideErr(){ document.getElementById('vdw-err').style.display='none'; }
+
+function vdwOnInput() {
+  const raw = document.getElementById('vdw-inp').value.trim();
+  if(raw && !vdwResolve(raw)) {
+    // Show partial matches as hints
+    const matches = Object.entries(VDW_DB)
+      .filter(([k,v])=>k.toLowerCase().includes(raw.toLowerCase())||v[2].toLowerCase().includes(raw.toLowerCase()))
+      .slice(0,4).map(([k,v])=>k).join(', ');
+    if(matches) vdwShowErr('Not found. Did you mean: '+matches+'?');
+  } else {
+    vdwHideErr();
+  }
+}
+
+// Auto-load N2 vs NH3 as the classic comparison
+vdwAddKey('N2');
+vdwAddKey('NH3');
+
+</script>
+</body>
+</html>
